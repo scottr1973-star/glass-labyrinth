@@ -1,0 +1,280 @@
+/**
+ * Glim Player Controller + Pip Companion + 3D Gravity-Walk
+ * Uses real rigged MCE V5 GLBs (GL_CREATURE_001_GLIM_V5_LOD0 + GL_CHAR_003_PIP_V5_LOD0).
+ */
+import * as THREE from 'three';
+import { PLAYER_SPEC, COMPANION_SPEC } from '../data/castRegistry.js';
+
+export const AURA_COLORS = {
+  aqua: 0x56f0ff,
+  gold: 0xffd66e,
+  amethyst: 0xd085ff,
+  emerald: 0x52f59f
+};
+
+export class GlimController {
+  constructor(scene, camera, charEngine, audio) {
+    this.scene = scene;
+    this.camera = camera;
+    this.charEngine = charEngine;
+    this.audio = audio;
+
+    this.root = new THREE.Group();
+    this.root.position.set(0, 0, 5.5);
+    scene.add(this.root);
+
+    this.modelPivot = new THREE.Group();
+    this.root.add(this.modelPivot);
+
+    // Prism Aura Glow under Glim (customizable at Sora & Oolong's Tea House)
+    this.auraLight = new THREE.PointLight(AURA_COLORS.aqua, 2.2, 8.5, 1.8);
+    this.auraLight.position.set(0, 1.1, 0);
+    this.root.add(this.auraLight);
+
+    this.glimRecord = null;
+    this.pipRecord = null;
+    this.pipAnchor = new THREE.Group();
+    scene.add(this.pipAnchor);
+
+    // Movement & Camera state
+    this.velocity = new THREE.Vector3();
+    this.facingYaw = Math.PI;
+    this.camYaw = 0;
+    this.camPitch = 0.34;
+    this.camDist = 7.4;
+    this.onGround = true;
+    this.stepTimer = 0;
+
+    // Gravity-Walk state ('floor' | 'wall' | 'ceiling')
+    this.gravityMode = 'floor';
+    this.targetQuat = new THREE.Quaternion();
+    this.currentQuat = new THREE.Quaternion();
+
+    // Input state
+    this.keys = new Set();
+    this.touchMove = { x: 0, y: 0 };
+    this.isDragging = false;
+    this.lastPointer = { x: 0, y: 0 };
+
+    this._bindInput();
+  }
+
+  async init() {
+    this.glimRecord = await this.charEngine.spawn(PLAYER_SPEC.id, PLAYER_SPEC.glb, {
+      position: [0, 0, 0],
+      scale: PLAYER_SPEC.scale
+    });
+    this.modelPivot.add(this.glimRecord.root);
+
+    this.pipRecord = await this.charEngine.spawn(COMPANION_SPEC.id, COMPANION_SPEC.glb, {
+      position: [0, 0, 0],
+      scale: COMPANION_SPEC.scale
+    });
+    this.pipAnchor.add(this.pipRecord.root);
+    this.pipAnchor.position.copy(this.root.position).add(new THREE.Vector3(1.5, 2.2, 0.8));
+  }
+
+  _bindInput() {
+    window.addEventListener('keydown', (e) => {
+      this.keys.add(e.code);
+      if (e.code === 'Space' && this.onGround) {
+        this.velocity.y = 8.4;
+        this.onGround = false;
+        this.audio.playSfx('jump', 0.48);
+      }
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+
+    const canvas = document.getElementById('gl-canvas');
+    canvas.addEventListener('pointerdown', (e) => {
+      this.isDragging = true;
+      this.lastPointer.x = e.clientX;
+      this.lastPointer.y = e.clientY;
+      this.audio.unlock();
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!this.isDragging) return;
+      const dx = e.clientX - this.lastPointer.x;
+      const dy = e.clientY - this.lastPointer.y;
+      this.lastPointer.x = e.clientX;
+      this.lastPointer.y = e.clientY;
+      this.camYaw -= dx * 0.0055;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0045, 0.08, 1.12);
+    });
+    window.addEventListener('pointerup', () => { this.isDragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.004, 4.2, 13.0);
+    }, { passive: true });
+
+    // Mobile virtual joystick
+    const joyZone = document.getElementById('touch-joy-zone');
+    const joyKnob = document.getElementById('touch-joy-knob');
+    if (joyZone && joyKnob) {
+      let origin = null;
+      joyZone.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        origin = { x: t.clientX, y: t.clientY };
+        this.audio.unlock();
+      }, { passive: true });
+      joyZone.addEventListener('touchmove', (e) => {
+        if (!origin) return;
+        const t = e.touches[0];
+        const dx = THREE.MathUtils.clamp((t.clientX - origin.x) / 38, -1, 1);
+        const dy = THREE.MathUtils.clamp((t.clientY - origin.y) / 38, -1, 1);
+        this.touchMove.x = dx;
+        this.touchMove.y = dy;
+        joyKnob.style.transform = `translate(${dx * 28}px, ${dy * 28}px)`;
+      }, { passive: true });
+      joyZone.addEventListener('touchend', () => {
+        origin = null;
+        this.touchMove.x = 0;
+        this.touchMove.y = 0;
+        joyKnob.style.transform = 'translate(0,0)';
+      });
+    }
+    const touchJump = document.getElementById('touch-jump');
+    if (touchJump) {
+      touchJump.addEventListener('touchstart', () => {
+        if (this.onGround) {
+          this.velocity.y = 8.4;
+          this.onGround = false;
+          this.audio.playSfx('jump', 0.48);
+        }
+      }, { passive: true });
+    }
+  }
+
+  setAura(name) {
+    const col = AURA_COLORS[name] || AURA_COLORS.aqua;
+    this.auraLight.color.setHex(col);
+  }
+
+  setGravityMode(mode) {
+    this.gravityMode = mode;
+    const e = new THREE.Euler(0, 0, 0);
+    if (mode === 'wall') e.set(0, 0, Math.PI / 2);
+    else if (mode === 'ceiling') e.set(0, 0, Math.PI);
+    this.targetQuat.setFromEuler(e);
+    this.audio.playSfx('gravity', 0.65);
+
+    const badge = document.getElementById('gravity-badge');
+    const label = document.getElementById('gravity-label');
+    if (badge && label) {
+      badge.classList.remove('hud-hidden');
+      label.textContent =
+        mode === 'ceiling' ? 'Upside-Down Ceiling Gravity' :
+        mode === 'wall' ? 'Sideways Wall Gravity' :
+        'Floor Gravity';
+    }
+  }
+
+  teleport(pos, yaw = 0) {
+    this.root.position.copy(pos);
+    this.facingYaw = yaw;
+    this.camYaw = yaw + Math.PI;
+    this.velocity.set(0, 0, 0);
+    this.setGravityMode('floor');
+    this.audio.playSfx('portal', 0.6);
+  }
+
+  update(dt, elapsed, world, modalOpen) {
+    // Smooth Gravity-Walk orientation slerp
+    this.currentQuat.slerp(this.targetQuat, Math.min(1, dt * 6.5));
+    this.modelPivot.quaternion.copy(this.currentQuat);
+
+    // Subtle hover offset when gravity-flipped inside East Wing
+    let gravYOffset = 0;
+    if (this.gravityMode === 'wall') gravYOffset = 3.2;
+    else if (this.gravityMode === 'ceiling') gravYOffset = 10.2;
+
+    let moveX = this.touchMove.x;
+    let moveZ = this.touchMove.y;
+    if (!modalOpen) {
+      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveZ -= 1;
+      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveZ += 1;
+      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveX -= 1;
+      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveX += 1;
+    }
+
+    const inputLen = Math.hypot(moveX, moveZ);
+    const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const maxSpeed = sprinting ? 11.2 : 6.8;
+
+    if (inputLen > 0.05) {
+      moveX /= Math.max(1, inputLen);
+      moveZ /= Math.max(1, inputLen);
+      const sinY = Math.sin(this.camYaw);
+      const cosY = Math.cos(this.camYaw);
+      const wx = moveX * cosY + moveZ * sinY;
+      const wz = -moveX * sinY + moveZ * cosY;
+
+      this.root.position.x += wx * maxSpeed * dt;
+      this.root.position.z += wz * maxSpeed * dt;
+
+      // Clamp to outer Labyrinth bounds
+      this.root.position.x = THREE.MathUtils.clamp(this.root.position.x, -51, 51);
+      this.root.position.z = THREE.MathUtils.clamp(this.root.position.z, -51, 46);
+
+      const targetYaw = Math.atan2(wx, wz);
+      let diff = targetYaw - this.facingYaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.facingYaw += diff * Math.min(1, dt * 12);
+
+      if (this.glimRecord) {
+        this.glimRecord.play(sprinting && this.glimRecord.actions.Run ? 'Run' : 'Walk', 0.18);
+      }
+
+      this.stepTimer += dt * (sprinting ? 1.55 : 1.0);
+      if (this.onGround && this.stepTimer > 0.38) {
+        this.stepTimer = 0;
+        this.audio.playFootstep();
+      }
+    } else if (this.glimRecord) {
+      this.glimRecord.play('Idle', 0.22);
+    }
+
+    if (this.glimRecord) {
+      this.glimRecord.root.rotation.y = this.facingYaw;
+    }
+
+    // Vertical physics + floor height
+    const floorY = world.getFloorHeight(this.root.position.x, this.root.position.z) + gravYOffset;
+    if (!this.onGround || this.root.position.y > floorY + 0.05) {
+      this.velocity.y -= 21.0 * dt;
+      this.root.position.y += this.velocity.y * dt;
+      if (this.root.position.y <= floorY) {
+        this.root.position.y = floorY;
+        if (!this.onGround && this.velocity.y < -2.5) this.audio.playSfx('land', 0.35);
+        this.velocity.y = 0;
+        this.onGround = true;
+      }
+    } else {
+      this.root.position.y = THREE.MathUtils.lerp(this.root.position.y, floorY, Math.min(1, dt * 10));
+    }
+
+    // Pip Companion gentle figure-8 orbit near Glim's shoulder
+    const pipTarget = new THREE.Vector3(
+      this.root.position.x + Math.cos(elapsed * 1.4) * 1.65,
+      this.root.position.y + 2.05 + Math.sin(elapsed * 2.6) * 0.28,
+      this.root.position.z + Math.sin(elapsed * 1.4) * 1.65
+    );
+    this.pipAnchor.position.lerp(pipTarget, Math.min(1, dt * 4.5));
+    this.pipAnchor.lookAt(this.root.position.x, this.root.position.y + 1.3, this.root.position.z);
+
+    // Smooth third-person spring camera
+    const lookTarget = new THREE.Vector3(
+      this.root.position.x,
+      this.root.position.y + 1.65,
+      this.root.position.z
+    );
+    const camOffset = new THREE.Vector3(
+      Math.sin(this.camYaw) * Math.cos(this.camPitch) * this.camDist,
+      Math.sin(this.camPitch) * this.camDist + 0.85,
+      Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist
+    );
+    const desiredCamPos = lookTarget.clone().add(camOffset);
+    this.camera.position.lerp(desiredCamPos, Math.min(1, dt * 9.5));
+    this.camera.lookAt(lookTarget);
+  }
+}

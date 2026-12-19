@@ -1,0 +1,18 @@
+{
+  "name": "glass-labyrinth",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Glass Labyrinth — Non-violent surreal 3D exploration adventure powered by Three.js and Moonskai Game Engine Suite v0.2",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.5"
+  }
+}
