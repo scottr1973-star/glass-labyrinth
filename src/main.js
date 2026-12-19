@@ -117,7 +117,7 @@ async function boot() {
   studio.applyPreset(state.preset);
 
   // Moonskai Engine v0.4 — Quality Scaler, Camera Director, GPU VFX, Quests
-  const quality = createQualityScaler(renderer, bloomPass);
+
   const director = createCameraDirector(THREE, camera);
   const vfx = createVfxEngine(THREE, scene);
 
@@ -129,7 +129,7 @@ async function boot() {
 
   // Moonskai Engine v0.3 — Blender EEVEE-style Stained-Glass Caustic Gobo SpotLight
   const atriumGobo = createGoboSpotlight(THREE, {
-    textureUrl: '/assets/textures/gobo_stained_glass_caustic.jpg',
+    textureUrl: `${import.meta.env.BASE_URL}assets/textures/gobo_stained_glass_caustic.jpg`,
     position: [0, 17.5, 0],
     target: [0, 0, 0],
     intensity: 175,
@@ -153,6 +153,7 @@ async function boot() {
   );
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
+  const quality = createQualityScaler(renderer, bloomPass);
 
   // Atmospheric floating prism dust motes
   const moteGeo = new THREE.BufferGeometry();

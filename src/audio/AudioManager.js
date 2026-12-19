@@ -4,22 +4,22 @@
  */
 
 export const SFX_PATHS = {
-  ambient: '/assets/sfx/sfx_atrium_ambient_shimmer_loop.wav',
-  wind: '/assets/sfx/sfx_wind_chute_updraft_loop.wav',
-  step1: '/assets/sfx/sfx_footstep_glass_tile_01.wav',
-  step2: '/assets/sfx/sfx_footstep_glass_tile_02.wav',
-  jump: '/assets/sfx/sfx_jump_crystalline_hop.wav',
-  land: '/assets/sfx/sfx_land_soft_glass.wav',
-  shard: '/assets/sfx/sfx_crystal_pickup_chime.wav',
-  key: '/assets/sfx/sfx_prism_key_fanfare.wav',
-  gravity: '/assets/sfx/sfx_gravity_flip_whoosh.wav',
-  door: '/assets/sfx/sfx_mirror_door_slide.wav',
-  portal: '/assets/sfx/sfx_portal_shimmer_enter.wav',
-  beam: '/assets/sfx/sfx_prism_beam_activate.wav',
-  c5: '/assets/sfx/sfx_chime_note_c5.wav',
-  e5: '/assets/sfx/sfx_chime_note_e5.wav',
-  g5: '/assets/sfx/sfx_chime_note_g5.wav',
-  c6: '/assets/sfx/sfx_chime_note_c6.wav'
+  ambient: `${import.meta.env.BASE_URL}assets/sfx/sfx_atrium_ambient_shimmer_loop.wav`,
+  wind: `${import.meta.env.BASE_URL}assets/sfx/sfx_wind_chute_updraft_loop.wav`,
+  step1: `${import.meta.env.BASE_URL}assets/sfx/sfx_footstep_glass_tile_01.wav`,
+  step2: `${import.meta.env.BASE_URL}assets/sfx/sfx_footstep_glass_tile_02.wav`,
+  jump: `${import.meta.env.BASE_URL}assets/sfx/sfx_jump_crystalline_hop.wav`,
+  land: `${import.meta.env.BASE_URL}assets/sfx/sfx_land_soft_glass.wav`,
+  shard: `${import.meta.env.BASE_URL}assets/sfx/sfx_crystal_pickup_chime.wav`,
+  key: `${import.meta.env.BASE_URL}assets/sfx/sfx_prism_key_fanfare.wav`,
+  gravity: `${import.meta.env.BASE_URL}assets/sfx/sfx_gravity_flip_whoosh.wav`,
+  door: `${import.meta.env.BASE_URL}assets/sfx/sfx_mirror_door_slide.wav`,
+  portal: `${import.meta.env.BASE_URL}assets/sfx/sfx_portal_shimmer_enter.wav`,
+  beam: `${import.meta.env.BASE_URL}assets/sfx/sfx_prism_beam_activate.wav`,
+  c5: `${import.meta.env.BASE_URL}assets/sfx/sfx_chime_note_c5.wav`,
+  e5: `${import.meta.env.BASE_URL}assets/sfx/sfx_chime_note_e5.wav`,
+  g5: `${import.meta.env.BASE_URL}assets/sfx/sfx_chime_note_g5.wav`,
+  c6: `${import.meta.env.BASE_URL}assets/sfx/sfx_chime_note_c6.wav`
 };
 
 export class AudioManager {

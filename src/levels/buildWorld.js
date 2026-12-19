@@ -524,11 +524,11 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   // =========================================================================
   const propLoader = new THREE.TextureLoader();
   const heroPropPlacements = [
-    { file: '/assets/props/png/gl_prop_geode_crystal_cluster.png', pos: [-40.5, 2.3, -7.8], size: 4.4 },
-    { file: '/assets/props/png/gl_prop_mirror_portal_arch.png', pos: [41.0, 2.8, -8.5], size: 5.4 },
-    { file: '/assets/props/png/gl_prop_crystal_bonsai_tree.png', pos: [-26.2, 1.9, 32.2], size: 3.6 },
-    { file: '/assets/props/png/gl_prop_prism_tea_set.png', pos: [-34.0, 1.85, 34.4], size: 1.9 },
-    { file: '/assets/props/png/gl_prop_celestial_orrery.png', pos: [33.0, 6.2, 26.2], size: 4.0 }
+    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_geode_crystal_cluster.png`, pos: [-40.5, 2.3, -7.8], size: 4.4 },
+    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_mirror_portal_arch.png`, pos: [41.0, 2.8, -8.5], size: 5.4 },
+    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_crystal_bonsai_tree.png`, pos: [-26.2, 1.9, 32.2], size: 3.6 },
+    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_prism_tea_set.png`, pos: [-34.0, 1.85, 34.4], size: 1.9 },
+    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_celestial_orrery.png`, pos: [33.0, 6.2, 26.2], size: 4.0 }
   ];
   for (const hp of heroPropPlacements) {
     const tex = propLoader.load(hp.file);

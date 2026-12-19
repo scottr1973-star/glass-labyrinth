@@ -7,13 +7,13 @@ export const PLAYER_SPEC = {
   id: 'GL_CREATURE_001_GLIM_V5',
   name: 'Glim',
   role: 'Prism-Fox Gecko (Protagonist)',
-  glb: '/assets/characters/GL_CREATURE_001_GLIM_V5_LOD0.glb',
+  glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_001_GLIM_V5_LOD0.glb`,
   scale: 1.0,
   voices: {
-    greeting: '/assets/voices/gl05_glim_01_greeting.wav',
-    hint: '/assets/voices/gl05_glim_02_hint.wav',
-    discovery: '/assets/voices/gl05_glim_03_discovery.wav',
-    banter: '/assets/voices/gl05_glim_04_banter.wav'
+    greeting: `${import.meta.env.BASE_URL}assets/voices/gl05_glim_01_greeting.wav`,
+    hint: `${import.meta.env.BASE_URL}assets/voices/gl05_glim_02_hint.wav`,
+    discovery: `${import.meta.env.BASE_URL}assets/voices/gl05_glim_03_discovery.wav`,
+    banter: `${import.meta.env.BASE_URL}assets/voices/gl05_glim_04_banter.wav`
   }
 };
 
@@ -21,13 +21,13 @@ export const COMPANION_SPEC = {
   id: 'GL_CHAR_003_PIP_V5',
   name: 'Pip',
   role: 'Prism Sprite Companion',
-  glb: '/assets/characters/GL_CHAR_003_PIP_V5_LOD0.glb',
+  glb: `${import.meta.env.BASE_URL}assets/characters/GL_CHAR_003_PIP_V5_LOD0.glb`,
   scale: 0.55,
   voices: {
-    greeting: '/assets/voices/gl03_pip_01_greeting.wav',
-    hint: '/assets/voices/gl03_pip_02_hint.wav',
-    discovery: '/assets/voices/gl03_pip_03_discovery.wav',
-    banter: '/assets/voices/gl03_pip_04_banter.wav'
+    greeting: `${import.meta.env.BASE_URL}assets/voices/gl03_pip_01_greeting.wav`,
+    hint: `${import.meta.env.BASE_URL}assets/voices/gl03_pip_02_hint.wav`,
+    discovery: `${import.meta.env.BASE_URL}assets/voices/gl03_pip_03_discovery.wav`,
+    banter: `${import.meta.env.BASE_URL}assets/voices/gl03_pip_04_banter.wav`
   }
 };
 
@@ -41,12 +41,12 @@ export const NPC_CAST = [
     position: [-5.5, 0, -5.5],
     rotationY: 0.7,
     scale: 1.0,
-    glb: '/assets/characters/GL_CHAR_001_LYRA_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CHAR_001_LYRA_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl01_lyra_01_greeting.wav',
-      hint: '/assets/voices/gl01_lyra_02_hint.wav',
-      discovery: '/assets/voices/gl01_lyra_03_discovery.wav',
-      banter: '/assets/voices/gl01_lyra_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl01_lyra_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl01_lyra_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl01_lyra_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl01_lyra_04_banter.wav`
     },
     lines: {
       greeting: 'Welcome back to the Grand Atrium, Glim! The Shattered Grand Prism needs three Solar Prism Keys to shine across all six wings again.',
@@ -63,12 +63,12 @@ export const NPC_CAST = [
     position: [6.2, 0, -5.0],
     rotationY: -0.8,
     scale: 1.02,
-    glb: '/assets/characters/GL_CHAR_002_ORION_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CHAR_002_ORION_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl02_orion_01_greeting.wav',
-      hint: '/assets/voices/gl02_orion_02_hint.wav',
-      discovery: '/assets/voices/gl02_orion_03_discovery.wav',
-      banter: '/assets/voices/gl02_orion_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl02_orion_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl02_orion_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl02_orion_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl02_orion_04_banter.wav`
     },
     lines: {
       greeting: 'Ah, Glim! Notice how the brass mullions align with the compass floor? Every staircase here obeys Escher geometry, not ordinary gravity.',
@@ -85,12 +85,12 @@ export const NPC_CAST = [
     position: [9.0, 0, 5.5],
     rotationY: -2.2,
     scale: 1.05,
-    glb: '/assets/characters/GL_CREATURE_012_PRISM_PEACOCK_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_012_PRISM_PEACOCK_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl16_aurelia_01_greeting.wav',
-      hint: '/assets/voices/gl16_aurelia_02_hint.wav',
-      discovery: '/assets/voices/gl16_aurelia_03_discovery.wav',
-      banter: '/assets/voices/gl16_aurelia_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl16_aurelia_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl16_aurelia_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl16_aurelia_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl16_aurelia_04_banter.wav`
     },
     lines: {
       greeting: 'Darling Glim, do step into the sunlight! My tail feathers refract seven wavelengths and not a single smudge.',
@@ -107,12 +107,12 @@ export const NPC_CAST = [
     position: [-9.2, 0, 6.0],
     rotationY: 2.1,
     scale: 0.95,
-    glb: '/assets/characters/GL_CREATURE_007_PRISM_SNAIL_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_007_PRISM_SNAIL_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl11_barnaby_01_greeting.wav',
-      hint: '/assets/voices/gl11_barnaby_02_hint.wav',
-      discovery: '/assets/voices/gl11_barnaby_03_discovery.wav',
-      banter: '/assets/voices/gl11_barnaby_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl11_barnaby_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl11_barnaby_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl11_barnaby_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl11_barnaby_04_banter.wav`
     },
     lines: {
       greeting: 'Take your time, Glim… rushing through a glass palace means missing the rainbow caustics on the tiles.',
@@ -129,12 +129,12 @@ export const NPC_CAST = [
     position: [0.0, 0, 10.5],
     rotationY: 3.14,
     scale: 1.05,
-    glb: '/assets/characters/GL_CREATURE_014_COMPASS_OCTOPUS_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_014_COMPASS_OCTOPUS_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl18_octavius_01_greeting.wav',
-      hint: '/assets/voices/gl18_octavius_02_hint.wav',
-      discovery: '/assets/voices/gl18_octavius_03_discovery.wav',
-      banter: '/assets/voices/gl18_octavius_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl18_octavius_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl18_octavius_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl18_octavius_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl18_octavius_04_banter.wav`
     },
     lines: {
       greeting: 'Ahoy, Glim! Eight arms and eight brass compasses, and every needle points straight to adventure!',
@@ -153,12 +153,12 @@ export const NPC_CAST = [
     position: [-5.5, 0, -34.0],
     rotationY: 1.1,
     scale: 1.08,
-    glb: '/assets/characters/GL_CREATURE_002_BALTHAZAR_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_002_BALTHAZAR_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl06_balthazar_01_greeting.wav',
-      hint: '/assets/voices/gl06_balthazar_02_hint.wav',
-      discovery: '/assets/voices/gl06_balthazar_03_discovery.wav',
-      banter: '/assets/voices/gl06_balthazar_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl06_balthazar_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl06_balthazar_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl06_balthazar_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl06_balthazar_04_banter.wav`
     },
     lines: {
       greeting: 'Greetings, young Prism-Fox! The Sunbeam Focusing Lenses in this gallery have drifted out of alignment.',
@@ -175,12 +175,12 @@ export const NPC_CAST = [
     position: [6.0, 0, -40.5],
     rotationY: -1.4,
     scale: 1.0,
-    glb: '/assets/characters/GL_CREATURE_005_VEXEL_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_005_VEXEL_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl09_vexel_01_greeting.wav',
-      hint: '/assets/voices/gl09_vexel_02_hint.wav',
-      discovery: '/assets/voices/gl09_vexel_03_discovery.wav',
-      banter: '/assets/voices/gl09_vexel_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl09_vexel_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl09_vexel_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl09_vexel_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl09_vexel_04_banter.wav`
     },
     lines: {
       greeting: 'Hehe! Looking for straight lines in a hall of mirrors, Glim? Where is the fun in that?',
@@ -197,12 +197,12 @@ export const NPC_CAST = [
     position: [0.0, 0, -47.0],
     rotationY: 0.0,
     scale: 1.0,
-    glb: '/assets/characters/GL_CREATURE_008_ORIGAMI_CRANE_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_008_ORIGAMI_CRANE_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl12_kiri_01_greeting.wav',
-      hint: '/assets/voices/gl12_kiri_02_hint.wav',
-      discovery: '/assets/voices/gl12_kiri_03_discovery.wav',
-      banter: '/assets/voices/gl12_kiri_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl12_kiri_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl12_kiri_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl12_kiri_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl12_kiri_04_banter.wav`
     },
     lines: {
       greeting: 'Folded light travels faster than wind, Glim. Welcome to the North Rose Arch.',
@@ -221,12 +221,12 @@ export const NPC_CAST = [
     position: [36.0, 0, -4.5],
     rotationY: -1.1,
     scale: 0.98,
-    glb: '/assets/characters/GL_CREATURE_004_TUMBLE_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_004_TUMBLE_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl08_tumble_01_greeting.wav',
-      hint: '/assets/voices/gl08_tumble_02_hint.wav',
-      discovery: '/assets/voices/gl08_tumble_03_discovery.wav',
-      banter: '/assets/voices/gl08_tumble_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl08_tumble_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl08_tumble_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl08_tumble_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl08_tumble_04_banter.wav`
     },
     lines: {
       greeting: 'Whoa—hi Glim! Is the floor down there or up there today? Either way, my boots stick!',
@@ -243,12 +243,12 @@ export const NPC_CAST = [
     position: [46.5, 0, 5.0],
     rotationY: -2.2,
     scale: 1.0,
-    glb: '/assets/characters/GL_CREATURE_013_CLOUD_CAT_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_013_CLOUD_CAT_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl17_nimbus_01_greeting.wav',
-      hint: '/assets/voices/gl17_nimbus_02_hint.wav',
-      discovery: '/assets/voices/gl17_nimbus_03_discovery.wav',
-      banter: '/assets/voices/gl17_nimbus_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl17_nimbus_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl17_nimbus_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl17_nimbus_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl17_nimbus_04_banter.wav`
     },
     lines: {
       greeting: 'Purrrr… floating upside-down is the absolute finest way to nap, Glim.',
@@ -265,12 +265,12 @@ export const NPC_CAST = [
     position: [42.0, 2.2, -9.0],
     rotationY: -0.5,
     scale: 1.0,
-    glb: '/assets/characters/GL_CREATURE_006_SOLARIS_JELLY_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_006_SOLARIS_JELLY_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl10_jelly_01_greeting.wav',
-      hint: '/assets/voices/gl10_jelly_02_hint.wav',
-      discovery: '/assets/voices/gl10_jelly_03_discovery.wav',
-      banter: '/assets/voices/gl10_jelly_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl10_jelly_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl10_jelly_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl10_jelly_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl10_jelly_04_banter.wav`
     },
     lines: {
       greeting: 'Drift gently through the prism currents, little gecko…',
@@ -289,12 +289,12 @@ export const NPC_CAST = [
     position: [-36.0, 0, -5.0],
     rotationY: 1.2,
     scale: 1.12,
-    glb: '/assets/characters/GL_CREATURE_009_CHIME_GOLEM_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_009_CHIME_GOLEM_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl13_clink_01_greeting.wav',
-      hint: '/assets/voices/gl13_clink_02_hint.wav',
-      discovery: '/assets/voices/gl13_clink_03_discovery.wav',
-      banter: '/assets/voices/gl13_clink_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl13_clink_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl13_clink_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl13_clink_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl13_clink_04_banter.wav`
     },
     lines: {
       greeting: 'DING-DONG! Welcome to the Amethyst Geode Hall, Glim! My resonant bells are ready to sing!',
@@ -311,12 +311,12 @@ export const NPC_CAST = [
     position: [-46.5, 0, 5.0],
     rotationY: 2.1,
     scale: 1.0,
-    glb: '/assets/characters/GL_CREATURE_003_LUMIA_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_003_LUMIA_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl07_lumia_01_greeting.wav',
-      hint: '/assets/voices/gl07_lumia_02_hint.wav',
-      discovery: '/assets/voices/gl07_lumia_03_discovery.wav',
-      banter: '/assets/voices/gl07_lumia_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl07_lumia_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl07_lumia_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl07_lumia_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl07_lumia_04_banter.wav`
     },
     lines: {
       greeting: 'Hush and listen, Glim… the amethyst cavern hums in C Major.',
@@ -335,12 +335,12 @@ export const NPC_CAST = [
     position: [-30.0, 0, 31.0],
     rotationY: 2.4,
     scale: 1.0,
-    glb: '/assets/characters/GL_CHAR_004_SORA_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CHAR_004_SORA_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl04_sora_01_greeting.wav',
-      hint: '/assets/voices/gl04_sora_02_hint.wav',
-      discovery: '/assets/voices/gl04_sora_03_discovery.wav',
-      banter: '/assets/voices/gl04_sora_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl04_sora_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl04_sora_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl04_sora_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl04_sora_04_banter.wav`
     },
     lines: {
       greeting: 'Warm lantern tea awaits you, Glim! Rest your paws in our Botanical Glasshouse.',
@@ -357,12 +357,12 @@ export const NPC_CAST = [
     position: [-37.0, 0, 35.5],
     rotationY: 1.6,
     scale: 1.02,
-    glb: '/assets/characters/GL_CREATURE_011_TEAPOT_TURTLE_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_011_TEAPOT_TURTLE_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl15_oolong_01_greeting.wav',
-      hint: '/assets/voices/gl15_oolong_02_hint.wav',
-      discovery: '/assets/voices/gl15_oolong_03_discovery.wav',
-      banter: '/assets/voices/gl15_oolong_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl15_oolong_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl15_oolong_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl15_oolong_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl15_oolong_04_banter.wav`
     },
     lines: {
       greeting: 'Steeping to perfection! Would you care for a cup of prism-blossom oolong, Glim?',
@@ -379,12 +379,12 @@ export const NPC_CAST = [
     position: [-27.5, 0, 38.5],
     rotationY: 2.9,
     scale: 0.92,
-    glb: '/assets/characters/GL_CREATURE_015_LANTERN_AXOLOTL_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_015_LANTERN_AXOLOTL_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl19_mochi_01_greeting.wav',
-      hint: '/assets/voices/gl19_mochi_02_hint.wav',
-      discovery: '/assets/voices/gl19_mochi_03_discovery.wav',
-      banter: '/assets/voices/gl19_mochi_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl19_mochi_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl19_mochi_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl19_mochi_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl19_mochi_04_banter.wav`
     },
     lines: {
       greeting: 'Bloop-glow! Hi Glim! My little glass lantern bobbles whenever you walk by!',
@@ -403,12 +403,12 @@ export const NPC_CAST = [
     position: [34.0, 4.0, 29.5],
     rotationY: -2.4,
     scale: 1.06,
-    glb: '/assets/characters/GL_CREATURE_010_HOURGLASS_OWL_V5_LOD0.glb',
+    glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_010_HOURGLASS_OWL_V5_LOD0.glb`,
     voices: {
-      greeting: '/assets/voices/gl14_chronos_01_greeting.wav',
-      hint: '/assets/voices/gl14_chronos_02_hint.wav',
-      discovery: '/assets/voices/gl14_chronos_03_discovery.wav',
-      banter: '/assets/voices/gl14_chronos_04_banter.wav'
+      greeting: `${import.meta.env.BASE_URL}assets/voices/gl14_chronos_01_greeting.wav`,
+      hint: `${import.meta.env.BASE_URL}assets/voices/gl14_chronos_02_hint.wav`,
+      discovery: `${import.meta.env.BASE_URL}assets/voices/gl14_chronos_03_discovery.wav`,
+      banter: `${import.meta.env.BASE_URL}assets/voices/gl14_chronos_04_banter.wav`
     },
     lines: {
       greeting: 'Hoo-tick-tock… welcome to the Starlit Observatory, Glim. Here rests the Grand Compass Star.',
