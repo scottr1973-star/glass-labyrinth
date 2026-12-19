@@ -10,19 +10,16 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { createStudioEngine, createCharacterEngine, createSignalBus, createEcsWorld, createGoboSpotlight, createReflectionProbe, createStudioInspector, createMoonskaiStudio, createTriggerEngine, createCameraDirector, createVfxEngine, createQuestEngine, createQualityScaler } from '@engine/index.mjs';
+import { createStudioEngine, createCharacterEngine, createSignalBus, createEcsWorld, createGoboSpotlight, createReflectionProbe, createTriggerEngine, createCameraDirector, createVfxEngine, createQuestEngine, createQualityScaler } from '@engine/index.mjs';
 import { NPC_CAST } from './data/castRegistry.js';
 import { AudioManager } from './audio/AudioManager.js';
 import { createPbrMaterialLibrary } from './world/pbrMaterials.js';
 import { buildGlassLabyrinthWorld, WING_SPAWNS } from './levels/buildWorld.js';
-import { buildCathedralColumn, buildStainedGlassArch, buildRotatingAstrolabe, buildEscherStaircase, buildCrystalCluster } from './world/architecture.js';
 import { GlimController } from './gameplay/GlimController.js';
 
 const SAVE_KEY = 'moonskai_glass_labyrinth_v02_save';
@@ -219,17 +216,6 @@ async function boot() {
   world.shards.forEach((s) => ecs.instantiate('shard', { name: s.id, id: s.id }));
   reflectionProbe.bake(renderer, scene, [player.root]);
 
-  // Moonskai Engine v0.3 — Live F2 Studio Inspector (Babylon/Unity style)
-  const inspector = createStudioInspector({
-    renderer,
-    scene,
-    bloomPass,
-    goboLight: atriumGobo.light,
-    reflectionProbe,
-    ecs
-  });
-  const btnStudio = document.getElementById('btn-studio');
-  if (btnStudio) btnStudio.onclick = () => inspector.toggle();
   // Moonskai Engine v0.4 — 5-Quest Adventure Graph
   const quests = createQuestEngine(signals);
   quests.register({ id: 'q_shards', title: 'Gather Radiant Shards', description: 'Collect 5 Radiant Shards across the wings', target: 5, progress: Math.min(5, state.shards.size) });
@@ -255,24 +241,6 @@ async function boot() {
     showToast(`✦ Quest Completed: ${q.title}!`, 3800);
   });
 
-  // Moonskai Engine v1.0 — Full Proprietary Visual Studio (F3)
-  const levelEditor = createMoonskaiStudio(THREE, TransformControls, GLTFExporter, GLTFLoader, {
-    camera,
-    renderer,
-    scene,
-    worldRoot: world.worldGroup,
-    editableRoots: [world.worldGroup, ...npcInstances.map((n) => n.rec.root)],
-    prefabLibrary: {
-      crystal: () => buildCrystalCluster(mats, 5, 1.0, false),
-      column: () => buildCathedralColumn(mats, 10.5, 0.58),
-      arch: () => buildStainedGlassArch(mats, 7.2, 9.0, 0x6ef4ff),
-      stairs: () => buildEscherStaircase(mats, 10, 3.0, 0.34, 0.72),
-      astrolabe: () => buildRotatingAstrolabe(mats, 3.6)
-    },
-    onToggle: (on) => showToast(on ? '✦ Moonskai Studio v1.0 Active — Spawn, Shade, Move (G/R/S) or Drop .GLB!' : '▶ Returned to Play Mode'),
-    onToast: (msg) => showToast(msg)
-  });
-
   // Moonskai Engine v1.0 — Logic Trigger Volumes (wing arrival chimes)
   const triggers = createTriggerEngine(signals);
   Object.entries(WING_SPAWNS).forEach(([key, sp]) => {
@@ -285,8 +253,6 @@ async function boot() {
     });
   });
 
-  const btnEdit = document.getElementById('btn-edit');
-  if (btnEdit) btnEdit.onclick = () => levelEditor.toggle();
 
   const questPanel = document.getElementById('quest-panel');
   const toggleQuests = () => questPanel.classList.toggle('hud-hidden');
@@ -565,8 +531,8 @@ async function boot() {
     const elapsed = clock.elapsedTime;
 
     const directorOwnsCam = director.update(dt);
-    if (!directorOwnsCam && !levelEditor.isDragging) {
-      player.update(dt, elapsed, world, state.modalOpen || levelEditor.isActive);
+    if (!directorOwnsCam) {
+      player.update(dt, elapsed, world, state.modalOpen);
     }
     vfx.update(dt);
     triggers.update(player.root.position);
@@ -659,11 +625,16 @@ async function boot() {
     // Gently sway the Stained-Glass Rainbow Caustic Gobo across the Grand Atrium
     atriumGobo.target.position.x = Math.sin(elapsed * 0.25) * 3.2;
     atriumGobo.target.position.z = Math.cos(elapsed * 0.25) * 3.2;
-    inspector.tick();
     composer.render();
   }
 
   animate();
 }
 
-boot();
+boot().catch((error) => {
+  console.error('Glass Labyrinth startup failed:', error);
+  setLoadingProgress(
+    0,
+    'The adventure could not load. Please refresh to try again.'
+  );
+});
