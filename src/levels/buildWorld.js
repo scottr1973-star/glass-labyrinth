@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { ITEM_ASSETS } from '../data/itemRegistry.js';
-import { createInstancedBatch } from '@engine/index.mjs';
+import { createInstancedBatch, createSurfaceField } from '@engine/index.mjs';
 import {
   buildCathedralColumn,
   buildStainedGlassArch,
@@ -62,6 +62,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
 
   function cloneItem(key, scaleMult = 1.0) {
     const obj = itemTemplates[key].clone(true);
+    obj.userData.mskNoCollision = true;
     obj.scale.setScalar((ITEM_ASSETS[key].scale || 1.0) * scaleMult);
     return obj;
   }
@@ -114,6 +115,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   overheadRose.rotation.x = Math.PI / 2;
   overheadRose.position.y = 16.5;
   overheadRose.material.side = THREE.DoubleSide;
+    overheadRose.userData.mskCollider = true;
   worldGroup.add(overheadRose);
 
   // Rotating Celestial Brass Astrolabe above center
@@ -223,6 +225,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     beam.position.copy(start).add(receiverPos).multiplyScalar(0.5);
     beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
     beam.visible = false;
+      beam.userData.mskNoCollision = true;
     worldGroup.add(beam);
     prismPuzzle.beams.push(beam);
 
@@ -410,6 +413,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   // Bioluminescent Glasshouse Ferns
   for (const [fx, fz, sc] of [[-23, 30, 1.1], [-42, 29, 1.3], [-42, 40, 1.2], [-24, 42, 0.95]]) {
     const fern = buildBotanicalFern(mats, sc);
+      fern.userData.mskNoCollision = true;
     fern.position.set(fx, 0, fz);
     worldGroup.add(fern);
   }
@@ -550,10 +554,119 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     worldGroup.add(cross);
   }
 
+
+  // ==========================================================
+  // MOONLIT UNDERTERRACE
+  // Safe lower exploration layer and physical return staircase.
+  // ==========================================================
+
+  const lowerTerrace = new THREE.Mesh(
+    new THREE.CylinderGeometry(60, 61, .8, 64),
+    mats.botanicalFloor
+  );
+
+  lowerTerrace.position.y = -6.4;
+  lowerTerrace.receiveShadow = true;
+  lowerTerrace.userData.mskNoClimb = true;
+  worldGroup.add(lowerTerrace);
+
+  const terraceRim = new THREE.Mesh(
+    new THREE.TorusGeometry(59.5, .12, 8, 80),
+    mats.antiqueBrass
+  );
+
+  terraceRim.rotation.x = Math.PI / 2;
+  terraceRim.position.y = -5.94;
+  worldGroup.add(terraceRim);
+
+  const returnStairs = buildEscherStaircase(
+    mats, 18, 4.6, .34, 1.0
+  );
+
+  returnStairs.position.set(0, -6, 35.4);
+  worldGroup.add(returnStairs);
+
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    const crystals = buildCrystalCluster(
+      mats, 3, 1.2, i % 2 === 0
+    );
+
+    crystals.position.set(
+      Math.cos(a) * 54,
+      -6,
+      Math.sin(a) * 54
+    );
+
+    worldGroup.add(crystals);
+  }
+
+  // ==========================================================
+  // MOONSKAI STATIC SURFACE FIELD
+  // Real architectural meshes, not rectangular floor estimates.
+  // ==========================================================
+
+  for (const entry of animatedObjects)
+    entry.obj.userData.mskNoCollision = true;
+
+  worldGroup.updateMatrixWorld(true);
+
+  const surfaceField = createSurfaceField(THREE);
+
+  const solidTypes = new Set([
+    'BoxGeometry',
+    'CylinderGeometry',
+    'ConeGeometry',
+    'OctahedronGeometry'
+  ]);
+
+  worldGroup.traverse(mesh => {
+    if (!mesh.isMesh || mesh.isInstancedMesh) return;
+
+    for (let node = mesh; node; node = node.parent) {
+      if (node.userData.mskNoCollision) return;
+      if (node === worldGroup) break;
+    }
+
+    if (
+      !solidTypes.has(mesh.geometry.type) &&
+      !mesh.userData.mskCollider
+    ) return;
+
+    const size = new THREE.Box3()
+      .setFromObject(mesh)
+      .getSize(new THREE.Vector3());
+
+    const climb =
+      !mesh.userData.mskNoClimb &&
+      (
+        size.y > 1.8 ||
+        mesh.userData.mskCollider ||
+        (
+          mesh.geometry.type === 'BoxGeometry' &&
+          size.x > 2.5 &&
+          size.z > 2.5
+        )
+      );
+
+    surfaceField.add(mesh, { climb });
+  });
+
+  console.info(
+    'Moonskai physical surfaces registered:',
+    surfaceField.size
+  );
+
   onProgress(0.45);
+
 
   return {
     worldGroup,
+    surfaceField,
+    gravityTargets: {
+      wall: escherWall,
+      ceiling: escherCeiling
+    },
     animatedObjects,
     shards,
     butterflies,
@@ -569,7 +682,8 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       if (x >= 22 && z >= 22) return 4.0;
       return 0.0;
     },
-    getWingName(x, z) {
+    getWingName(x, z, y = 0) {
+      if (y < -1.5) return 'Moonlit Underterrace';
       if (z < -22) return 'Prism Light-Beam Gallery';
       if (x > 22 && z < 16) return 'Escher Gravity-Walk Gallery';
       if (x < -22 && z < 16) return 'Acoustic Chime Hall';

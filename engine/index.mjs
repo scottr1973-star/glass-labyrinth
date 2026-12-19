@@ -29,3 +29,4 @@ export * from './engines/profiler/index.mjs';
 // Moonskai Engine Suite v1.0 Complete Proprietary Visual Studio:
 export * from './engines/triggers/index.mjs';
 export * from './engines/studio_ui/index.mjs';
+export * from './engines/surface_traversal/index.mjs';

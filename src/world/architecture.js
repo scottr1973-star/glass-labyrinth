@@ -58,6 +58,7 @@ export function buildStainedGlassArch(mats, width = 9.0, height = 10.5, accentCo
   const arch = new THREE.Mesh(new THREE.TorusGeometry(half, 0.34, 12, 32, Math.PI), mats.antiqueBrass);
   arch.position.y = height * 0.72;
   arch.castShadow = true;
+    arch.userData.mskCollider = true;
   g.add(arch);
 
   // Stained-glass rose medallion at apex
@@ -113,11 +114,13 @@ export function buildEscherStaircase(mats, steps = 12, width = 3.2, rise = 0.34,
     const step = new THREE.Mesh(new THREE.BoxGeometry(width, 0.24, run * 1.08), mats.escherGlassFloor);
     step.position.set(0, i * rise + 0.12, -i * run);
     step.castShadow = step.receiveShadow = true;
+      step.userData.mskNoClimb = true;
     g.add(step);
 
     const trim = new THREE.Mesh(new THREE.BoxGeometry(width + 0.08, 0.07, 0.09), mats.antiqueBrass);
     trim.position.set(0, i * rise + 0.24, -i * run + run * 0.5);
-    g.add(trim);
+    trim.userData.mskNoCollision = true;
+      g.add(trim);
   }
   // Brass side railings
   const totalLen = Math.hypot(steps * run, steps * rise);

@@ -189,7 +189,7 @@ async function boot() {
 
   // Load Glim + Pip
   setLoadingProgress(0.52, 'Spawning Glim & Pip (MCE V5 LOD0)…');
-  const player = new GlimController(scene, camera, charEngine, audio);
+  const player = new GlimController(scene, camera, charEngine, audio, world);
   await player.init();
   player.setAura(state.aura);
 
@@ -368,7 +368,10 @@ async function boot() {
       }
     } else if (it.type === 'gravityPad') {
       const puz = world.puzzles.gravityPuzzle;
-      player.setGravityMode(it.mode);
+      if (!player.setGravityMode(it.mode)) {
+          showToast('Move closer to the gravity seal.');
+          return;
+        }
       puz.activated[it.index] = true;
       it.padMesh.material.emissive.setHex(0x45f5ff);
       const count = puz.activated.filter(Boolean).length;
@@ -507,7 +510,12 @@ async function boot() {
 
   const touchInteract = document.getElementById('touch-interact');
   if (touchInteract) {
-    touchInteract.addEventListener('touchstart', () => handleInteract(currentNearest), { passive: true });
+    touchInteract.addEventListener('click', () => {
+        if (state.activeDialogue)
+          document.getElementById('dialogue-next').click();
+        else
+          handleInteract(currentNearest);
+      });
   }
 
   window.addEventListener('resize', () => {
@@ -532,7 +540,7 @@ async function boot() {
 
     const directorOwnsCam = director.update(dt);
     if (!directorOwnsCam) {
-      player.update(dt, elapsed, world, state.modalOpen);
+      player.update(dt, elapsed, world, state.modalOpen || Boolean(state.activeDialogue));
     }
     vfx.update(dt);
     triggers.update(player.root.position);
@@ -557,7 +565,7 @@ async function boot() {
     motes.rotation.y = elapsed * 0.015;
 
     const pPos = player.root.position;
-    wingBanner.textContent = world.getWingName(pPos.x, pPos.z);
+    wingBanner.textContent = world.getWingName(pPos.x, pPos.z, pPos.y);
 
     // Collect Radiant Shards
     for (const s of world.shards) {

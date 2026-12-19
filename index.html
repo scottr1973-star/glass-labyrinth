@@ -45,6 +45,8 @@
     <div class="hud-group">
       <button class="icon-btn" id="btn-preset" title="Cycle Lighting Atmosphere (1/2/3)">☀ Sunlit</button>
       <button class="icon-btn" id="btn-map" title="Wing Fast-Travel (M)">✦ Wings</button>
+        <button class="icon-btn" id="btn-view" title="Switch view (V)">3rd person</button>
+        <button class="icon-btn" id="btn-grip" title="Toggle surface grip (C)">Grip on</button>
       <button class="icon-btn" id="btn-quests" title="Quest Journal (J)">✦ Quests</button>
       <button class="icon-btn" id="btn-quality" title="Cycle Graphics Quality">⚡ High</button>
       <button class="icon-btn" id="btn-audio" title="Toggle Audio">🔊</button>
@@ -116,7 +118,9 @@
     <span><b>WASD</b> Move</span>
     <span><b>Shift</b> Sprint</span>
     <span><b>Space</b> Jump</span>
-    <span><b>Drag</b> Camera</span>
+    <span><b>Drag</b> Look</span>
+      <span><b>V</b> Switch view</span>
+      <span><b>C</b> Grip / Release</span>
     <span><b>E</b> Interact / Talk</span>
     <span><b>M</b> Wings</span>
     <span><b>1-3</b> Lighting</span>
@@ -125,10 +129,13 @@
 
   <!-- Mobile Touch Controls -->
   <div id="touch-controls">
-    <div id="touch-joy-zone"><div id="touch-joy-knob"></div></div>
+    <div id="touch-joy-zone" aria-label="Movement joystick"><div id="touch-joy-knob"></div></div>
+      <div id="touch-look-zone" aria-label="Camera joystick"><div id="touch-look-knob"></div></div>
     <div class="touch-btns">
-      <button id="touch-interact">E</button>
-      <button id="touch-jump">↑</button>
+      <button id="touch-interact">Talk / Use</button>
+      <button id="touch-jump">Jump</button>
+        <button id="touch-view">3rd</button>
+        <button id="touch-grip">Grip on</button>
     </div>
   </div>
 

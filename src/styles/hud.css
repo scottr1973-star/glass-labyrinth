@@ -156,3 +156,69 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #070d18; f
 #quest-list li.done { border-color: rgba(82,245,159,0.55); background: rgba(40,140,95,0.2); color: #b8ffda; }
 #quest-list li b { display: block; color: #8ef5ff; font-size: 12.5px; }
 #quest-list li.done b { color: #6ef7b2; }
+
+
+/* GL-D03: independent mobile movement and camera */
+
+@media (pointer: coarse) {
+  #btn-view,
+  #btn-grip {
+    display: none;
+  }
+
+  #touch-joy-zone,
+  #touch-look-zone,
+  .touch-btns button {
+    touch-action: none;
+  }
+
+  #touch-look-zone {
+    position: absolute;
+    right: 26px;
+    bottom: 26px;
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(142,245,255,.35);
+    pointer-events: auto;
+  }
+
+  #touch-look-knob {
+    position: absolute;
+    top: 34px;
+    left: 34px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(216,153,255,.58);
+    pointer-events: none;
+  }
+
+  #touch-joy-knob {
+    pointer-events: none;
+  }
+
+  .touch-btns {
+    bottom: 150px;
+    right: 22px;
+    display: grid;
+    grid-template-columns: repeat(2, 54px);
+    gap: 7px;
+  }
+
+  .touch-btns button {
+    width: 54px;
+    height: 48px;
+    border-radius: 13px;
+    font-size: 11px;
+  }
+
+  #interact-prompt {
+    bottom: 150px;
+    left: 15px;
+    max-width: calc(100vw - 162px);
+    transform: none;
+    font-size: 12px;
+  }
+}

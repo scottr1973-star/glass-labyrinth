@@ -3,6 +3,10 @@
  * Uses real rigged MCE V5 GLBs (GL_CREATURE_001_GLIM_V5_LOD0 + GL_CHAR_003_PIP_V5_LOD0).
  */
 import * as THREE from 'three';
+import {
+  createSurfaceBody,
+  updateSurfaceCamera
+} from '@engine/index.mjs';
 import { PLAYER_SPEC, COMPANION_SPEC } from '../data/castRegistry.js';
 
 export const AURA_COLORS = {
@@ -13,7 +17,7 @@ export const AURA_COLORS = {
 };
 
 export class GlimController {
-  constructor(scene, camera, charEngine, audio) {
+  constructor(scene, camera, charEngine, audio, world) {
     this.scene = scene;
     this.camera = camera;
     this.charEngine = charEngine;
@@ -36,25 +40,34 @@ export class GlimController {
     this.pipAnchor = new THREE.Group();
     scene.add(this.pipAnchor);
 
-    // Movement & Camera state
-    this.velocity = new THREE.Vector3();
+
+    this.world = world;
+
+    this.body = createSurfaceBody(
+      THREE, world.surfaceField, this.root.position
+    );
+
+    this.visualFrame = new THREE.Quaternion();
+    this.firstPerson = true;
+    this.grip = true;
+    this.blocked = false;
+
     this.facingYaw = Math.PI;
     this.camYaw = 0;
-    this.camPitch = 0.34;
-    this.camDist = 7.4;
-    this.onGround = true;
+    this.camPitch = 0;
+    this.camDist = 3.6;
+
+    this.gravityMode = 'floor';
     this.stepTimer = 0;
 
-    // Gravity-Walk state ('floor' | 'wall' | 'ceiling')
-    this.gravityMode = 'floor';
-    this.targetQuat = new THREE.Quaternion();
-    this.currentQuat = new THREE.Quaternion();
-
-    // Input state
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
-    this.isDragging = false;
+    this.touchLook = { x: 0, y: 0 };
+
+    this.jumpQueued = false;
     this.lastPointer = { x: 0, y: 0 };
+
+    this.modelPivot.visible = false;
 
     this._bindInput();
   }
@@ -74,207 +87,398 @@ export class GlimController {
     this.pipAnchor.position.copy(this.root.position).add(new THREE.Vector3(1.5, 2.2, 0.8));
   }
 
+
   _bindInput() {
-    window.addEventListener('keydown', (e) => {
-      this.keys.add(e.code);
-      if (e.code === 'Space' && this.onGround) {
-        this.velocity.y = 8.4;
-        this.onGround = false;
-        this.audio.playSfx('jump', 0.48);
-      }
+    const clear = () => {
+      this.keys.clear();
+      this.jumpQueued = false;
+
+      for (const stick of [this.touchMove, this.touchLook])
+        stick.x = stick.y = 0;
+
+      document.querySelectorAll(
+        '#touch-joy-knob,#touch-look-knob'
+      ).forEach(k => k.style.transform = 'translate(0,0)');
+    };
+
+    window.addEventListener('blur', clear);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clear();
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+
+    window.addEventListener('keydown', e => {
+      if ([
+        'Space','ArrowUp','ArrowDown',
+        'ArrowLeft','ArrowRight'
+      ].includes(e.code)) e.preventDefault();
+
+      if (this.blocked) return;
+
+      this.keys.add(e.code);
+
+      if (e.repeat) return;
+
+      if (e.code === 'Space') this.jumpQueued = true;
+      if (e.code === 'KeyV') this.toggleView();
+      if (e.code === 'KeyC') this.toggleGrip();
+    });
+
+    window.addEventListener(
+      'keyup', e => this.keys.delete(e.code)
+    );
 
     const canvas = document.getElementById('gl-canvas');
-    canvas.addEventListener('pointerdown', (e) => {
-      this.isDragging = true;
-      this.lastPointer.x = e.clientX;
-      this.lastPointer.y = e.clientY;
+    let drag = null;
+
+    canvas.addEventListener('pointerdown', e => {
+      if (this.blocked || drag !== null) return;
+
+      drag = e.pointerId;
+      canvas.setPointerCapture(drag);
+
+      this.lastPointer = {
+        x: e.clientX,
+        y: e.clientY
+      };
+
       this.audio.unlock();
     });
-    window.addEventListener('pointermove', (e) => {
-      if (!this.isDragging) return;
-      const dx = e.clientX - this.lastPointer.x;
-      const dy = e.clientY - this.lastPointer.y;
-      this.lastPointer.x = e.clientX;
-      this.lastPointer.y = e.clientY;
-      this.camYaw -= dx * 0.0055;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0045, 0.08, 1.12);
+
+    canvas.addEventListener('pointermove', e => {
+      if (e.pointerId !== drag || this.blocked) return;
+
+      this.camYaw -= (e.clientX - this.lastPointer.x) * .005;
+      this.camPitch -= (e.clientY - this.lastPointer.y) * .004;
+
+      this.lastPointer = {
+        x: e.clientX,
+        y: e.clientY
+      };
     });
-    window.addEventListener('pointerup', () => { this.isDragging = false; });
-    canvas.addEventListener('wheel', (e) => {
-      this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.004, 4.2, 13.0);
+
+    const stopDrag = e => {
+      if (e.pointerId === drag) drag = null;
+    };
+
+    for (const event of [
+      'pointerup','pointercancel','lostpointercapture'
+    ]) canvas.addEventListener(event, stopDrag);
+
+    canvas.addEventListener('wheel', e => {
+      this.camDist = THREE.MathUtils.clamp(
+        this.camDist + e.deltaY * .003, 2.1, 5.8
+      );
     }, { passive: true });
 
-    // Mobile virtual joystick
-    const joyZone = document.getElementById('touch-joy-zone');
-    const joyKnob = document.getElementById('touch-joy-knob');
-    if (joyZone && joyKnob) {
-      let origin = null;
-      joyZone.addEventListener('touchstart', (e) => {
-        const t = e.touches[0];
-        origin = { x: t.clientX, y: t.clientY };
+    // Independent pointer capture enables simultaneous
+    // movement and camera control on mobile.
+
+    const bindStick = (zoneId, knobId, output) => {
+      const zone = document.getElementById(zoneId);
+      const knob = document.getElementById(knobId);
+
+      let id = null;
+
+      const move = e => {
+        if (id !== e.pointerId || this.blocked) return;
+
+        const rect = zone.getBoundingClientRect();
+        const x = (e.clientX - rect.left - rect.width / 2) / 38;
+        const y = (e.clientY - rect.top - rect.height / 2) / 38;
+        const n = Math.max(1, Math.hypot(x, y));
+
+        output.x = x / n;
+        output.y = y / n;
+
+        knob.style.transform =
+          `translate(${output.x * 28}px,${output.y * 28}px)`;
+      };
+
+      zone.addEventListener('pointerdown', e => {
+        if (id !== null || this.blocked) return;
+
+        id = e.pointerId;
+        zone.setPointerCapture(id);
+
         this.audio.unlock();
-      }, { passive: true });
-      joyZone.addEventListener('touchmove', (e) => {
-        if (!origin) return;
-        const t = e.touches[0];
-        const dx = THREE.MathUtils.clamp((t.clientX - origin.x) / 38, -1, 1);
-        const dy = THREE.MathUtils.clamp((t.clientY - origin.y) / 38, -1, 1);
-        this.touchMove.x = dx;
-        this.touchMove.y = dy;
-        joyKnob.style.transform = `translate(${dx * 28}px, ${dy * 28}px)`;
-      }, { passive: true });
-      joyZone.addEventListener('touchend', () => {
-        origin = null;
-        this.touchMove.x = 0;
-        this.touchMove.y = 0;
-        joyKnob.style.transform = 'translate(0,0)';
+        move(e);
       });
-    }
-    const touchJump = document.getElementById('touch-jump');
-    if (touchJump) {
-      touchJump.addEventListener('touchstart', () => {
-        if (this.onGround) {
-          this.velocity.y = 8.4;
-          this.onGround = false;
-          this.audio.playSfx('jump', 0.48);
-        }
-      }, { passive: true });
-    }
+
+      zone.addEventListener('pointermove', move);
+
+      const stop = e => {
+        if (e.pointerId !== id) return;
+
+        id = null;
+        output.x = output.y = 0;
+        knob.style.transform = 'translate(0,0)';
+      };
+
+      for (const event of [
+        'pointerup','pointercancel','lostpointercapture'
+      ]) zone.addEventListener(event, stop);
+    };
+
+    bindStick(
+      'touch-joy-zone',
+      'touch-joy-knob',
+      this.touchMove
+    );
+
+    bindStick(
+      'touch-look-zone',
+      'touch-look-knob',
+      this.touchLook
+    );
+
+    document.getElementById('touch-jump')
+      .addEventListener('pointerdown', () => {
+        if (!this.blocked) this.jumpQueued = true;
+      });
+
+    for (const id of ['btn-view','touch-view'])
+      document.getElementById(id)
+        .addEventListener('click', () => this.toggleView());
+
+    for (const id of ['btn-grip','touch-grip'])
+      document.getElementById(id)
+        .addEventListener('click', () => this.toggleGrip());
+  }
+
+  toggleView() {
+    this.firstPerson = !this.firstPerson;
+
+    document.getElementById('btn-view').textContent =
+      this.firstPerson ? '3rd person' : '1st person';
+
+    document.getElementById('touch-view').textContent =
+      this.firstPerson ? '3rd' : '1st';
+  }
+
+  toggleGrip() {
+    this.grip = !this.grip;
+
+    if (!this.grip) this.body.release();
+
+    document.getElementById('btn-grip').textContent =
+      this.grip ? 'Grip on' : 'Grip off';
+
+    document.getElementById('touch-grip').textContent =
+      this.grip ? 'Grip on' : 'Grip off';
   }
 
   setAura(name) {
-    const col = AURA_COLORS[name] || AURA_COLORS.aqua;
-    this.auraLight.color.setHex(col);
+    this.auraLight.color.setHex(
+      AURA_COLORS[name] || AURA_COLORS.aqua
+    );
   }
 
   setGravityMode(mode) {
-    this.gravityMode = mode;
-    const e = new THREE.Euler(0, 0, 0);
-    if (mode === 'wall') e.set(0, 0, Math.PI / 2);
-    else if (mode === 'ceiling') e.set(0, 0, Math.PI);
-    this.targetQuat.setFromEuler(e);
-    this.audio.playSfx('gravity', 0.65);
+    if (mode === 'floor') {
+      this.body.release();
+    } else {
+      const target = this.world.gravityTargets[mode];
 
-    const badge = document.getElementById('gravity-badge');
-    const label = document.getElementById('gravity-label');
-    if (badge && label) {
-      badge.classList.remove('hud-hidden');
-      label.textContent =
-        mode === 'ceiling' ? 'Upside-Down Ceiling Gravity' :
-        mode === 'wall' ? 'Sideways Wall Gravity' :
-        'Floor Gravity';
+      if (!target) return false;
+
+      const direction = mode === 'wall'
+        ? new THREE.Vector3(0, 0, -1)
+        : new THREE.Vector3(0, 1, 0);
+
+      const origin = this.root.position.clone()
+        .add(new THREE.Vector3(0, 1, 0));
+
+      const hit = this.world.surfaceField.cast(
+        origin,
+        direction,
+        25,
+        h => h.mesh === target
+      );
+
+      if (!this.body.attach(hit)) return false;
+      if (!this.grip) this.toggleGrip();
     }
+
+    this.audio.playSfx('gravity', .65);
+
+    return true;
   }
 
   teleport(pos, yaw = 0) {
-    this.root.position.copy(pos);
-    this.facingYaw = yaw;
+    this.body.reset(pos);
+    this.visualFrame.identity();
+
     this.camYaw = yaw + Math.PI;
-    this.velocity.set(0, 0, 0);
-    this.setGravityMode('floor');
-    this.audio.playSfx('portal', 0.6);
+    this.facingYaw = yaw;
+
+    this.audio.playSfx('portal', .6);
   }
 
   update(dt, elapsed, world, modalOpen) {
-    // Smooth Gravity-Walk orientation slerp
-    this.currentQuat.slerp(this.targetQuat, Math.min(1, dt * 6.5));
-    this.modelPivot.quaternion.copy(this.currentQuat);
+    this.blocked = Boolean(modalOpen);
 
-    // Subtle hover offset when gravity-flipped inside East Wing
-    let gravYOffset = 0;
-    if (this.gravityMode === 'wall') gravYOffset = 3.2;
-    else if (this.gravityMode === 'ceiling') gravYOffset = 10.2;
+    let x = 0;
+    let z = 0;
 
-    let moveX = this.touchMove.x;
-    let moveZ = this.touchMove.y;
-    if (!modalOpen) {
-      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) moveZ -= 1;
-      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) moveZ += 1;
-      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) moveX -= 1;
-      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) moveX += 1;
+    if (!this.blocked) {
+      x = this.touchMove.x
+        + Number(this.keys.has('KeyD') || this.keys.has('ArrowRight'))
+        - Number(this.keys.has('KeyA') || this.keys.has('ArrowLeft'));
+
+      z = this.touchMove.y
+        + Number(this.keys.has('KeyS') || this.keys.has('ArrowDown'))
+        - Number(this.keys.has('KeyW') || this.keys.has('ArrowUp'));
+
+      this.camYaw -= this.touchLook.x * dt * 2.6;
+      this.camPitch -= this.touchLook.y * dt * 2.2;
     }
 
-    const inputLen = Math.hypot(moveX, moveZ);
-    const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-    const maxSpeed = sprinting ? 11.2 : 6.8;
+    this.camPitch = THREE.MathUtils.clamp(
+      this.camPitch, -1.48, 1.48
+    );
 
-    if (inputLen > 0.05) {
-      moveX /= Math.max(1, inputLen);
-      moveZ /= Math.max(1, inputLen);
-      const sinY = Math.sin(this.camYaw);
-      const cosY = Math.cos(this.camYaw);
-      const wx = moveX * cosY + moveZ * sinY;
-      const wz = -moveX * sinY + moveZ * cosY;
+    const yaw = new THREE.Quaternion().setFromAxisAngle(
+      new THREE.Vector3(0, 1, 0), this.camYaw
+    );
 
-      this.root.position.x += wx * maxSpeed * dt;
-      this.root.position.z += wz * maxSpeed * dt;
+    const motion = new THREE.Vector3(x, 0, z);
 
-      // Clamp to outer Labyrinth bounds
-      this.root.position.x = THREE.MathUtils.clamp(this.root.position.x, -51, 51);
-      this.root.position.z = THREE.MathUtils.clamp(this.root.position.z, -51, 46);
+    if (motion.lengthSq() > 1) motion.normalize();
 
-      const targetYaw = Math.atan2(wx, wz);
-      let diff = targetYaw - this.facingYaw;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
+    motion.applyQuaternion(yaw);
+
+    const sprint = this.keys.has('ShiftLeft')
+      || this.keys.has('ShiftRight');
+
+    const old = this.root.position.clone();
+    const wasGrounded = this.body.grounded;
+
+    const jumping = this.jumpQueued
+      && !this.blocked
+      && wasGrounded;
+
+    this.jumpQueued = false;
+
+    if (jumping) this.audio.playSfx('jump', .48);
+
+    const result = this.body.tick(
+      dt,
+      motion,
+      sprint ? 9.6 : 5.7,
+      this.grip,
+      jumping
+    );
+
+    if (result.rescued)
+      this.visualFrame.copy(this.body.frame);
+
+    this.visualFrame.slerp(
+      this.body.frame,
+      1 - Math.exp(-9 * dt)
+    );
+
+    this.modelPivot.quaternion.copy(this.visualFrame);
+
+    const moved = old.distanceTo(this.root.position);
+
+    if (motion.lengthSq() > .01 && moved > .001) {
+      const target = Math.atan2(motion.x, motion.z);
+
+      const diff = Math.atan2(
+        Math.sin(target - this.facingYaw),
+        Math.cos(target - this.facingYaw)
+      );
+
       this.facingYaw += diff * Math.min(1, dt * 12);
-
-      if (this.glimRecord) {
-        this.glimRecord.play(sprinting && this.glimRecord.actions.Run ? 'Run' : 'Walk', 0.18);
-      }
-
-      this.stepTimer += dt * (sprinting ? 1.55 : 1.0);
-      if (this.onGround && this.stepTimer > 0.38) {
-        this.stepTimer = 0;
-        this.audio.playFootstep();
-      }
-    } else if (this.glimRecord) {
-      this.glimRecord.play('Idle', 0.22);
     }
 
     if (this.glimRecord) {
+      const actions = this.glimRecord.actions;
+
       this.glimRecord.root.rotation.y = this.facingYaw;
+
+      const animation =
+        !this.body.grounded && actions.Jump
+          ? 'Jump'
+          : this.body.grounded &&
+            moved > .005 &&
+            motion.lengthSq() > .01
+              ? (sprint && actions.Run ? 'Run' : 'Walk')
+              : 'Idle';
+
+      this.glimRecord.play(animation, .15);
     }
 
-    // Vertical physics + floor height
-    const floorY = world.getFloorHeight(this.root.position.x, this.root.position.z) + gravYOffset;
-    if (!this.onGround || this.root.position.y > floorY + 0.05) {
-      this.velocity.y -= 21.0 * dt;
-      this.root.position.y += this.velocity.y * dt;
-      if (this.root.position.y <= floorY) {
-        this.root.position.y = floorY;
-        if (!this.onGround && this.velocity.y < -2.5) this.audio.playSfx('land', 0.35);
-        this.velocity.y = 0;
-        this.onGround = true;
+    if (
+      this.body.grounded &&
+      !wasGrounded &&
+      !result.rescued
+    ) this.audio.playSfx('land', .32);
+
+    if (
+      this.body.grounded &&
+      moved > .005 &&
+      motion.lengthSq() > .01
+    ) {
+      this.stepTimer += dt * (sprint ? 1.5 : 1);
+
+      if (this.stepTimer > .38) {
+        this.stepTimer = 0;
+        this.audio.playFootstep();
       }
-    } else {
-      this.root.position.y = THREE.MathUtils.lerp(this.root.position.y, floorY, Math.min(1, dt * 10));
     }
 
-    // Pip Companion gentle figure-8 orbit near Glim's shoulder
-    const pipTarget = new THREE.Vector3(
-      this.root.position.x + Math.cos(elapsed * 1.4) * 1.65,
-      this.root.position.y + 2.05 + Math.sin(elapsed * 2.6) * 0.28,
-      this.root.position.z + Math.sin(elapsed * 1.4) * 1.65
-    );
-    this.pipAnchor.position.lerp(pipTarget, Math.min(1, dt * 4.5));
-    this.pipAnchor.lookAt(this.root.position.x, this.root.position.y + 1.3, this.root.position.z);
+    const mode = this.body.up.y > .7
+      ? 'floor'
+      : this.body.up.y < -.7
+        ? 'ceiling'
+        : 'wall';
 
-    // Smooth third-person spring camera
-    const lookTarget = new THREE.Vector3(
-      this.root.position.x,
-      this.root.position.y + 1.65,
-      this.root.position.z
+    if (mode !== this.gravityMode) {
+      this.gravityMode = mode;
+
+      document.getElementById('gravity-badge')
+        .classList.remove('hud-hidden');
+
+      document.getElementById('gravity-label').textContent =
+        mode === 'floor'
+          ? 'Floor gravity'
+          : mode === 'wall'
+            ? 'Wall gravity'
+            : 'Ceiling gravity';
+    }
+
+    // Pip accompanies Glim in the current gravitational frame.
+
+    const pipOffset = new THREE.Vector3(
+      Math.cos(elapsed * 1.4) * 1.65,
+      1.9 + Math.sin(elapsed * 2.6) * .25,
+      Math.sin(elapsed * 1.4) * 1.65
+    ).applyQuaternion(this.body.frame);
+
+    this.pipAnchor.position.lerp(
+      this.root.position.clone().add(pipOffset),
+      Math.min(1, dt * 5)
     );
-    const camOffset = new THREE.Vector3(
-      Math.sin(this.camYaw) * Math.cos(this.camPitch) * this.camDist,
-      Math.sin(this.camPitch) * this.camDist + 0.85,
-      Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist
+
+    this.pipAnchor.lookAt(
+      this.root.position.clone()
+        .addScaledVector(this.body.up, 1.1)
     );
-    const desiredCamPos = lookTarget.clone().add(camOffset);
-    this.camera.position.lerp(desiredCamPos, Math.min(1, dt * 9.5));
-    this.camera.lookAt(lookTarget);
+
+    const distance = updateSurfaceCamera(
+      THREE, this.camera, world.surfaceField, {
+        position: this.root.position,
+        up: this.body.up,
+        visualFrame: this.visualFrame,
+        yaw: this.camYaw,
+        pitch: this.camPitch,
+        distance: this.firstPerson ? 0 : this.camDist
+      }
+    );
+
+    this.modelPivot.visible =
+      !this.firstPerson && distance > .85;
   }
 }
