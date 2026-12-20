@@ -253,11 +253,18 @@ export function createSurfaceBody(T, field, position, options = {}) {
     }
   }
 
-  function tick(dt, localMove, speed, grip = true, jump = false) {
+  function tick(dt, localMove, speed, grip = true, jump = false, profile = {}) {
+    const positive = (value, fallback) =>
+      Number.isFinite(value) && value > 0 ? value : fallback;
+
+    const launch = positive(profile.jumpSpeed, jumpSpeed);
+    const gravityUp = positive(profile.gravity, gravity);
+    const gravityDown = positive(profile.fallGravity, gravityUp);
+
     dt = Math.max(0, Math.min(.05, dt));
 
     if (jump && grounded) {
-      vertical = jumpSpeed;
+      vertical = launch;
       grounded = false;
       cooldown = .25;
     }
@@ -334,7 +341,7 @@ export function createSurfaceBody(T, field, position, options = {}) {
         grounded = false;
       }
 
-      vertical -= gravity * sub;
+      vertical -= (vertical > 0 ? gravityUp : gravityDown) * sub;
 
       const rise = vertical * sub;
 

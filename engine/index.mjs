@@ -30,3 +30,15 @@ export * from './engines/profiler/index.mjs';
 export * from './engines/triggers/index.mjs';
 export * from './engines/studio_ui/index.mjs';
 export * from './engines/surface_traversal/index.mjs';
+
+export * from './engines/rail/index.mjs';
+export * from './engines/turret/index.mjs';
+export * from './engines/optical_logic/index.mjs';
+export * from './engines/movement_powers/index.mjs';
+export * from './engines/dreamscape/index.mjs';
+export * from './engines/biorig/index.mjs';
+export * from './engines/cockpit/injected.mjs';
+export * from './engines/character_audit/index.mjs';
+export * from './engines/character_forms/index.mjs';
+export * from './engines/crystal_architecture/index.mjs';
+export * from './engines/optical_logic/three.mjs';

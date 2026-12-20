@@ -3,6 +3,7 @@
  * Uses real rigged MCE V5 GLBs (GL_CREATURE_001_GLIM_V5_LOD0 + GL_CHAR_003_PIP_V5_LOD0).
  */
 import * as THREE from 'three';
+import { createMovementPowers } from '@engine/index.mjs';
 import {
   createSurfaceBody,
   updateSurfaceCamera
@@ -49,6 +50,8 @@ export class GlimController {
 
     this.visualFrame = new THREE.Quaternion();
     this.firstPerson = true;
+    this.powers = createMovementPowers();
+    this.touchRun = false;
     this.grip = true;
     this.blocked = false;
 
@@ -237,6 +240,14 @@ export class GlimController {
         if (!this.blocked) this.jumpQueued = true;
       });
 
+    document.getElementById('touch-run').addEventListener('click', () => {
+      if (this.blocked) return;
+      this.touchRun = !this.touchRun;
+      document.getElementById('touch-run').setAttribute(
+        'aria-pressed', String(this.touchRun)
+      );
+    });
+
     for (const id of ['btn-view','touch-view'])
       document.getElementById(id)
         .addEventListener('click', () => this.toggleView());
@@ -348,7 +359,7 @@ export class GlimController {
 
     motion.applyQuaternion(yaw);
 
-    const sprint = this.keys.has('ShiftLeft')
+    const sprint = this.touchRun || this.keys.has('ShiftLeft')
       || this.keys.has('ShiftRight');
 
     const old = this.root.position.clone();
@@ -362,12 +373,15 @@ export class GlimController {
 
     if (jumping) this.audio.playSfx('jump', .48);
 
+    this.powers.tick(dt, { paused: this.blocked });
+    const movement = this.powers.resolve({ running: sprint });
     const result = this.body.tick(
       dt,
       motion,
-      sprint ? 9.6 : 5.7,
+      movement.speed,
       this.grip,
-      jumping
+      jumping,
+      movement
     );
 
     if (result.rescued)

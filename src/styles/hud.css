@@ -222,3 +222,31 @@ html, body { width: 100%; height: 100%; overflow: hidden; background: #070d18; f
     font-size: 12px;
   }
 }
+
+/* GL-D04 timed movement powers */
+#power-status {
+  position: fixed;
+  top: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  color: #fff7cf;
+  padding: 7px 13px;
+  border: 1px solid #f6d48180;
+  border-radius: 8px;
+  background: #17112bd9;
+  text-shadow: 0 0 12px #ffd579;
+  pointer-events: none;
+  font-size: 13px;
+}
+
+#power-status[hidden] {
+  display: none;
+}
+
+#touch-run[aria-pressed="true"] {
+  color: #fff6cb;
+  background: #9c681dcc;
+  border-color: #ffdb78;
+  box-shadow: 0 0 14px #ffc96366;
+}

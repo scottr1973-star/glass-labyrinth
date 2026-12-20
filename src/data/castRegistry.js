@@ -7,7 +7,7 @@ export const PLAYER_SPEC = {
   id: 'GL_CREATURE_001_GLIM_V5',
   name: 'Glim',
   role: 'Prism-Fox Gecko (Protagonist)',
-  glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_001_GLIM_V5_LOD0.glb`,
+  glb: `${import.meta.env.BASE_URL}assets/characters/GL_CREATURE_001_GLIM_V5_FORM2.glb`,
   scale: 1.0,
   voices: {
     greeting: `${import.meta.env.BASE_URL}assets/voices/gl05_glim_01_greeting.wav`,
@@ -418,3 +418,169 @@ export const NPC_CAST = [
     }
   }
 ];
+
+// GL-D04: Crystal adventure companions
+NPC_CAST.push(...[
+  {
+    "id": "kylie_kangaroo",
+    "name": "Kylie",
+    "role": "Kylie the Kangaroo",
+    "wing": "atrium",
+    "position": [
+      4,
+      0,
+      8
+    ],
+    "rotationY": 0.8,
+    "scale": 1.0,
+    "glb": "./assets/grandkids/models/kylie_kangaroo_lod0.glb",
+    "power": "superJump",
+    "voices": {
+      "greeting": "./assets/grandkids/audio/voices/kylie_kangaroo_greet.mp3",
+      "hint": "./assets/grandkids/audio/voices/kylie_kangaroo_power.mp3",
+      "banter": "./assets/grandkids/audio/voices/kylie_kangaroo_power.mp3",
+      "discovery": "./assets/grandkids/audio/voices/kylie_kangaroo_celebrate.mp3"
+    },
+    "lines": {
+      "greeting": "Hi! I'm Kylie the Kangaroo! Follow my prism compass and let's bounce right over the Glass Labyrinth!",
+      "hint": "Watch this super jump! My crystal boots were made for sky-high leaps!",
+      "banter": "Watch this super jump! My crystal boots were made for sky-high leaps!",
+      "discovery": "Woohoo! We lit up the prism gate!"
+    }
+  },
+  {
+    "id": "jaxsun_rabbit",
+    "name": "Jaxsun",
+    "role": "Jaxsun the Rabbit",
+    "wing": "prism",
+    "position": [
+      2.4,
+      0,
+      -33
+    ],
+    "rotationY": 0,
+    "scale": 1.0,
+    "glb": "./assets/grandkids/models/jaxsun_rabbit_lod0.glb",
+    "power": "prismDash",
+    "voices": {
+      "greeting": "./assets/grandkids/audio/voices/jaxsun_rabbit_greet.mp3",
+      "hint": "./assets/grandkids/audio/voices/jaxsun_rabbit_power.mp3",
+      "banter": "./assets/grandkids/audio/voices/jaxsun_rabbit_power.mp3",
+      "discovery": "./assets/grandkids/audio/voices/jaxsun_rabbit_celebrate.mp3"
+    },
+    "lines": {
+      "greeting": "Hey there! I'm Jaxsun the Rabbit! Grab your lantern and try to keep up through the crystal halls!",
+      "hint": "Prism dash ready! Nothing outruns emerald crystal speed!",
+      "banter": "Prism dash ready! Nothing outruns emerald crystal speed!",
+      "discovery": "Awesome! That mirror beam hit dead center!"
+    }
+  },
+  {
+    "id": "grace_lynn_goose",
+    "name": "Grace Lynn",
+    "role": "Grace Lynn the Goose",
+    "wing": "gravity",
+    "position": [
+      33.5,
+      0,
+      -2.5
+    ],
+    "rotationY": -1.3,
+    "scale": 1.0,
+    "glb": "./assets/grandkids/models/grace_lynn_goose_lod0.glb",
+    "power": "featherfall",
+    "voices": {
+      "greeting": "./assets/grandkids/audio/voices/grace_lynn_goose_greet.mp3",
+      "hint": "./assets/grandkids/audio/voices/grace_lynn_goose_power.mp3",
+      "banter": "./assets/grandkids/audio/voices/grace_lynn_goose_power.mp3",
+      "discovery": "./assets/grandkids/audio/voices/grace_lynn_goose_celebrate.mp3"
+    },
+    "lines": {
+      "greeting": "Hello friend! I'm Grace Lynn the Goose! Look how my stained-glass feathers sparkle in the sunbeams!",
+      "hint": "Let's glide gently over the butterfly garden together!",
+      "banter": "Let's glide gently over the butterfly garden together!",
+      "discovery": "Yay! Look at all those rainbow lights dancing!"
+    }
+  },
+  {
+    "id": "hazel_hedgehog",
+    "name": "Hazel",
+    "role": "Hazel the Hedgehog",
+    "wing": "chime",
+    "position": [
+      -34,
+      0,
+      2
+    ],
+    "rotationY": 1.3,
+    "scale": 1.0,
+    "glb": "./assets/grandkids/models/hazel_hedgehog_lod0.glb",
+    "power": "superJump",
+    "voices": {
+      "greeting": "./assets/grandkids/audio/voices/hazel_hedgehog_greet.mp3",
+      "hint": "./assets/grandkids/audio/voices/hazel_hedgehog_power.mp3",
+      "banter": "./assets/grandkids/audio/voices/hazel_hedgehog_power.mp3",
+      "discovery": "./assets/grandkids/audio/voices/hazel_hedgehog_celebrate.mp3"
+    },
+    "lines": {
+      "greeting": "Hi! I'm Hazel the Hedgehog! Don't worry, my crystal spikes are super shiny and only tickle a little!",
+      "hint": "Ooh, look at that glowing flower! Let's go see what's behind the glass arch!",
+      "banter": "Ooh, look at that glowing flower! Let's go see what's behind the glass arch!",
+      "discovery": "Hooray! My rainbow quills are glowing!"
+    }
+  },
+  {
+    "id": "skyler_swan",
+    "name": "Skyler",
+    "role": "Skyler the Swan",
+    "wing": "observatory",
+    "position": [
+      29,
+      4,
+      30
+    ],
+    "rotationY": -2.3,
+    "scale": 1.0,
+    "glb": "./assets/grandkids/models/skyler_swan_lod0.glb",
+    "power": "featherfall",
+    "voices": {
+      "greeting": "./assets/grandkids/audio/voices/skyler_swan_greet.mp3",
+      "hint": "./assets/grandkids/audio/voices/skyler_swan_power.mp3",
+      "banter": "./assets/grandkids/audio/voices/skyler_swan_power.mp3",
+      "discovery": "./assets/grandkids/audio/voices/skyler_swan_celebrate.mp3"
+    },
+    "lines": {
+      "greeting": "Hi! I'm Skyler the Swan! Look at my sparkly crystal crown and my shiny swan wings!",
+      "hint": "Let's twirl through the starry glass garden!",
+      "banter": "Let's twirl through the starry glass garden!",
+      "discovery": "Yay! Look at all the pretty sparkles!"
+    }
+  },
+  {
+    "id": "everly_emu",
+    "name": "Everly",
+    "role": "Everly the Emu",
+    "wing": "garden",
+    "position": [
+      -15,
+      -6,
+      18
+    ],
+    "rotationY": 0.5,
+    "scale": 1.0,
+    "glb": "./assets/grandkids/models/everly_emu_lod0.glb",
+    "power": "superJump",
+    "voices": {
+      "greeting": "./assets/grandkids/audio/voices/everly_emu_greet.mp3",
+      "hint": "./assets/grandkids/audio/voices/everly_emu_power.mp3",
+      "banter": "./assets/grandkids/audio/voices/everly_emu_power.mp3",
+      "discovery": "./assets/grandkids/audio/voices/everly_emu_celebrate.mp3"
+    },
+    "lines": {
+      "greeting": "Hi! I'm Everly! Look at my sparkly feathers! Bounce, bounce, bounce!",
+      "hint": "Ooh! Pretty butterflies! Come play with me!",
+      "banter": "Ooh! Pretty butterflies! Come play with me!",
+      "discovery": "Yay! Rainbow!"
+    }
+  }
+]);

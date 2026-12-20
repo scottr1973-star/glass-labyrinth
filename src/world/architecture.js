@@ -4,6 +4,7 @@
  * rotating brass astrolabes, crystal geode clusters, and the cedar-shoji Tea House.
  */
 import * as THREE from 'three';
+import { createFacetedSpireGeometry } from '@engine/index.mjs';
 
 export function buildCathedralColumn(mats, height = 11.5, radius = 0.62) {
   const g = new THREE.Group();
@@ -136,11 +137,18 @@ export function buildEscherStaircase(mats, steps = 12, width = 3.2, rise = 0.34,
 
 export function buildCrystalCluster(mats, count = 6, scale = 1.0, useAqua = false) {
   const g = new THREE.Group();
-  const mat = useAqua ? mats.aquaCrystal : mats.amethystCrystal;
+  const mat = (useAqua ? mats.aquaCrystal : mats.amethystCrystal).clone();
+  mat.vertexColors = true;
   for (let i = 0; i < count; i++) {
     const h = (1.6 + (i % 3) * 1.15) * scale;
     const r = (0.28 + (i % 2) * 0.16) * scale;
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mat);
+    const spire = new THREE.Mesh(
+      createFacetedSpireGeometry(THREE, {
+        radius: r, height: h, sides: 7 + i % 3, seed: i + 3
+      }),
+      mat
+    );
+    spire.userData.mskCollider = true;
     const a = (i / count) * Math.PI * 2;
     spire.position.set(Math.cos(a) * r * 1.4, h * 0.45, Math.sin(a) * r * 1.4);
     spire.rotation.z = (i % 2 === 0 ? 1 : -1) * (0.14 + (i % 3) * 0.09);

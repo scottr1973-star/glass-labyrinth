@@ -292,7 +292,8 @@ async function boot() {
 
   function openDialogue(npc, lineType = 'greeting') {
     state.activeDialogue = npc;
-    state.dialogueStep = lineType === 'greeting' ? 0 : 1;
+    state.dialogueStep = lineType === 'hint' ? 1 :
+      Math.max(0, ['greeting', 'banter', 'discovery'].indexOf(lineType));
     dSpeaker.textContent = npc.spec.name;
     dRole.textContent = npc.spec.role;
     dText.textContent = npc.spec.lines[lineType] || npc.spec.lines.greeting;
@@ -301,6 +302,11 @@ async function boot() {
     if (npc.rec.actions.Wave) npc.rec.play('Wave', 0.2);
     else if (npc.rec.actions.Talk) npc.rec.play('Talk', 0.2);
     audio.playVoice(npc.spec.voices[lineType] || npc.spec.voices.greeting, npc.rec);
+
+    if (npc.spec.power && lineType === 'hint') {
+      player.powers.activate(npc.spec.power);
+      showToast('A magical movement power is ready!');
+    }
   }
 
   function closeDialogue() {
@@ -346,15 +352,24 @@ async function boot() {
     const it = nearest.target;
     if (it.type === 'lens') {
       const puz = world.puzzles.prismPuzzle;
-      it.lensObj.rotation.y += Math.PI / 3;
-      puz.aligned[it.index] = true;
-      it.beam.visible = true;
-      it.statusRing.material.color.setHex(0x45f5ff);
-      it.statusRing.material.emissive.setHex(0x45f5ff);
-      audio.playSfx('beam', 0.6);
-      const count = puz.aligned.filter(Boolean).length;
-      showToast(`Sunbeam Lens #${it.index + 1} locked onto Crystal Receiver! (${count}/3)`);
-      vfx.emitBurst(it.position, { color: 0xffe48a, count: 32 });
+      if (puz.solved) {
+          showToast('The Prism Gallery is already complete!');
+          return;
+        }
+
+        const aligned = it.optical.rotate();
+        puz.aligned[it.index] = aligned;
+        const color = aligned ? 0x45f5ff : 0xff6b8b;
+        it.statusRing.material.color.setHex(color);
+        it.statusRing.material.emissive.setHex(color);
+        audio.playSfx('beam', .6);
+
+        const count = puz.aligned.filter(Boolean).length;
+        showToast(aligned
+          ? `Reflector aligned! (${count}/3)`
+          : 'Rotate the reflector toward the crystal receiver.');
+
+        vfx.emitBurst(it.position, { color: 0xffe48a, count: 32 });
       if (count === 3 && !puz.solved) {
         puz.solved = true;
         quests.complete('q_prism');
@@ -565,6 +580,49 @@ async function boot() {
     motes.rotation.y = elapsed * 0.015;
 
     const pPos = player.root.position;
+
+    for (const garden of world.ambientGardens) {
+      garden.root.visible =
+        pPos.distanceToSquared(garden.root.position) < 40 * 40;
+      if (garden.root.visible) garden.update(elapsed);
+    }
+
+    const powerNames = {
+      superJump: 'Super Jump',
+      prismDash: 'Prism Dash',
+      featherfall: 'Featherfall'
+    };
+
+    for (const pickup of world.powerUps) {
+      pickup.obj.rotation.y += dt * 1.8;
+      pickup.obj.position.y =
+        pickup.baseY + Math.sin(elapsed * 2.5) * .15;
+
+      const distance = pPos.distanceTo(pickup.obj.position);
+
+      if (!pickup.obj.visible &&
+          elapsed >= pickup.readyAt && distance > 3) {
+        pickup.obj.visible = true;
+      }
+
+      if (pickup.obj.visible && distance < 1.45) {
+        player.powers.activate(pickup.id);
+        pickup.obj.visible = false;
+        pickup.readyAt = elapsed + 25;
+        showToast(powerNames[pickup.id] + ' activated!');
+        audio.playSfx('shard', .5);
+      }
+    }
+
+    const powerHUD = document.getElementById('power-status');
+    const powerText = player.powers.resolve().powers.map(
+      p => powerNames[p.id] + ' ' + Math.ceil(p.remaining) + 's'
+    ).join(' • ');
+
+    if (powerHUD.textContent !== powerText) {
+      powerHUD.textContent = powerText;
+      powerHUD.hidden = !powerText;
+    }
     wingBanner.textContent = world.getWingName(pPos.x, pPos.z, pPos.y);
 
     // Collect Radiant Shards

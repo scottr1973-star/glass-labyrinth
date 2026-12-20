@@ -4,6 +4,12 @@
  * and all 8 real 3D item GLBs loaded via GLTFLoader.
  */
 import * as THREE from 'three';
+import {
+  createReflectorStation,
+  createDreamGarden,
+  createFacetedSpireGeometry,
+  createPrismaticSkyline
+} from '@engine/index.mjs';
 import { ITEM_ASSETS } from '../data/itemRegistry.js';
 import { createInstancedBatch, createSurfaceField } from '@engine/index.mjs';
 import {
@@ -187,7 +193,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   const prismPuzzle = {
     aligned: [false, false, false],
     solved: false,
-    beams: [],
+    optics: [],
     keyMesh: null
   };
   const lensCoords = [
@@ -201,8 +207,8 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     ped.castShadow = ped.receiveShadow = true;
     worldGroup.add(ped);
 
-    const lensObj = cloneItem('sunbeamLens', 1.0);
-    lensObj.position.set(lpos.x, 1.85, lpos.z);
+    const lensObj = cloneItem('sunbeamLens', 0.48);
+    lensObj.position.set(lpos.x, 1.30, lpos.z);
     lensObj.rotation.y = (idx + 1) * 1.1;
     worldGroup.add(lensObj);
 
@@ -214,20 +220,14 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     statusRing.position.set(lpos.x, 0.14, lpos.z);
     worldGroup.add(statusRing);
 
-    // Volumetric light beam cylinder from lens to Crystal Receiver
-    const start = new THREE.Vector3(lpos.x, 1.9, lpos.z);
-    const dir = new THREE.Vector3().subVectors(receiverPos, start);
-    const len = dir.length();
-    const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.14, 0.14, len, 12, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0xffe48a, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    beam.position.copy(start).add(receiverPos).multiplyScalar(0.5);
-    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-    beam.visible = false;
-      beam.userData.mskNoCollision = true;
-    worldGroup.add(beam);
-    prismPuzzle.beams.push(beam);
+    // Physical reflection station with adjustable optical direction.
+    const optical = createReflectorStation(THREE, worldGroup, {
+      start: new THREE.Vector3(lpos.x, 2.2, lpos.z),
+      receiver: receiverPos.clone(),
+      sourceOffset: [idx === 0 ? -2.4 : 2.4, 0, 3.2],
+      initialSteps: idx + 1
+    });
+    prismPuzzle.optics.push(optical);
 
     interactables.push({
       id: `lens_${idx}`,
@@ -235,10 +235,10 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       index: idx,
       position: new THREE.Vector3(lpos.x, 1.2, lpos.z),
       radius: 3.1,
-      label: `Align Sunbeam Focusing Lens #${idx + 1}`,
+      label: `Rotate Sunbeam Reflector #${idx + 1}`,
       lensObj,
       statusRing,
-      beam
+      optical
     });
   });
 
@@ -516,9 +516,11 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       color: palette[i % palette.length]
     });
   }
-  const instCrystalGeo = new THREE.ConeGeometry(0.42, 2.2, 6);
+  const instCrystalGeo = createFacetedSpireGeometry(THREE, {
+    radius: .42, height: 2.2, sides: 8
+  });
   const instCrystalMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0.14, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.05
+    color: 0xffffff, vertexColors: true, roughness: 0.14, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.05
   });
   const instancedCrystals = createInstancedBatch(THREE, instCrystalGeo, instCrystalMat, instTransforms);
   worldGroup.add(instancedCrystals);
@@ -657,10 +659,48 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     surfaceField.size
   );
 
+  // Instanced animated fantasy vegetation.
+  const ambientGardens = [
+    { position: [-18, -6, 20], radius: 7, flowerCount: 60, butterflyCount: 20, seed: 13 },
+    { position: [-10, 0, 10], radius: 3.2, flowerCount: 24, butterflyCount: 8, seed: 29 },
+    { position: [-38, 0, 38], radius: 4.5, flowerCount: 36, butterflyCount: 12, seed: 72 }
+  ].map(config => {
+    const garden = createDreamGarden(THREE, config);
+    garden.root.position.set(...config.position);
+    worldGroup.add(garden.root);
+    return garden;
+  });
+
+  const skyline = createPrismaticSkyline(THREE, {
+    count: 16, radius: 68, floorY: -6
+  });
+  worldGroup.add(skyline.root);
+
+  const powerUps = [
+    ['superJump', [3, .8, 6], 0xffcf57],
+    ['prismDash', [2, .8, -32], 0x55f4ff],
+    ['featherfall', [31, .8, 3], 0xc28dff],
+    ['superJump', [-18, -5.2, 20], 0x79ff9c]
+  ].map(([id, pos, color]) => {
+    const obj = new THREE.Mesh(
+      new THREE.OctahedronGeometry(.36, 0),
+      new THREE.MeshStandardMaterial({
+        color, emissive: color, emissiveIntensity: .9,
+        roughness: .22, metalness: .18
+      })
+    );
+    obj.position.set(...pos);
+    obj.userData.mskNoCollision = true;
+    worldGroup.add(obj);
+    return { id, obj, baseY: pos[1], readyAt: 0 };
+  });
+
   onProgress(0.45);
 
 
   return {
+    ambientGardens,
+    powerUps,
     worldGroup,
     surfaceField,
     gravityTargets: {
@@ -683,6 +723,8 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       return 0.0;
     },
     getWingName(x, z, y = 0) {
+      if (y < -1.5 && Math.hypot(x + 18, z - 20) < 13)
+        return 'Crystal Bloom Garden';
       if (y < -1.5) return 'Moonlit Underterrace';
       if (z < -22) return 'Prism Light-Beam Gallery';
       if (x > 22 && z < 16) return 'Escher Gravity-Walk Gallery';
