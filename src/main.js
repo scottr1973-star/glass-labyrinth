@@ -290,6 +290,40 @@ async function boot() {
   const dRole = document.getElementById('dialogue-role');
   const dText = document.getElementById('dialogue-text');
 
+  const friends = npcInstances.filter(n => n.spec.glb.includes('/grandkids/'));
+  const kylie = friends.find(n => n.spec.id === 'kylie_kangaroo');
+  const hintButton = document.getElementById('dialogue-hint');
+  const powerNames = {superJump:'Super Jump',prismDash:'Prism Dash',featherfall:'Featherfall'};
+  if (kylie) {
+    const visit = document.createElement('button');
+    visit.className = 'icon-btn';
+    visit.textContent = 'Meet Kylie';
+    visit.onclick = () => {
+      toggleWingModal(false);
+      closeDialogue();
+      audio.unlock();
+      player.teleport(kylie.basePos.clone().add(new THREE.Vector3(0,0,2.3)), Math.PI);
+      player.camPitch = -.22;
+      openDialogue(kylie);
+    };
+    document.querySelector('#rose-menu nav')?.prepend(visit);
+  }
+  function updateFriends(dt, pos) {
+    for (const npc of friends) {
+      const {rec,basePos,spec} = npc;
+      const dx=pos.x-basePos.x,dz=pos.z-basePos.z;
+      const near=dx*dx+dz*dz<25 && Math.abs(pos.y-basePos.y)<3;
+      const goal=near && dx*dx+dz*dz>.01 ? Math.atan2(dx,dz) : spec.rotationY || 0;
+      const diff=goal-rec.root.rotation.y;
+      rec.root.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-6*dt));
+      if (state.activeDialogue!==npc) continue;
+      npc.waveTime=Math.max(0,npc.waveTime-dt);
+      const speaking=audio.activeSpeakerRecord===rec && audio.activeVoice;
+      const clip=npc.waveTime>0?'Wave':speaking && rec.actions.Talk?'Talk':'Idle';
+      if (npc.pose!==clip) {rec.play(clip,.16);npc.pose=clip}
+    }
+  }
+
   function openDialogue(npc, lineType = 'greeting') {
     state.activeDialogue = npc;
     state.dialogueStep = lineType === 'hint' ? 1 :
@@ -299,13 +333,18 @@ async function boot() {
     dText.textContent = npc.spec.lines[lineType] || npc.spec.lines.greeting;
     dialogueBox.classList.remove('hud-hidden');
 
-    if (npc.rec.actions.Wave) npc.rec.play('Wave', 0.2);
+    hintButton.textContent=powerNames[npc.spec.power] || 'Ask for Hint';
+    if (friends.includes(npc)) {
+      npc.pose=null;
+      npc.waveTime=lineType==='greeting' && npc.rec.actions.Wave
+        ? Math.min(1,npc.rec.actions.Wave.getClip().duration) : 0;
+    } else if (npc.rec.actions.Wave) npc.rec.play('Wave', 0.2);
     else if (npc.rec.actions.Talk) npc.rec.play('Talk', 0.2);
     audio.playVoice(npc.spec.voices[lineType] || npc.spec.voices.greeting, npc.rec);
 
     if (npc.spec.power && lineType === 'hint') {
       player.powers.activate(npc.spec.power);
-      showToast('A magical movement power is ready!');
+      showToast((powerNames[npc.spec.power] || 'Movement power')+' activated!');
     }
   }
 
@@ -559,6 +598,7 @@ async function boot() {
     }
     vfx.update(dt);
     triggers.update(player.root.position);
+    updateFriends(dt,player.root.position);
     charEngine.update(dt);
     audio.updateLipSync();
 
