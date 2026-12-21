@@ -199,10 +199,15 @@ async function boot() {
     const spec = NPC_CAST[i];
     setLoadingProgress(0.55 + (i / NPC_CAST.length) * 0.43, `Awakening ${spec.name} (${i + 1}/${NPC_CAST.length})…`);
     try {
-      const rec = await charEngine.spawn(spec.id, spec.glb, {
-        position: spec.position,
-        scale: spec.scale
-      });
+      const options={position:spec.position,scale:spec.scale};
+      let rec;
+      try {
+        rec=await charEngine.spawn(spec.id,spec.glb,options);
+      } catch(error) {
+        if(!spec.fallbackGlb)throw error;
+        console.warn('High-detail model unavailable',spec.name,error);
+        rec=await charEngine.spawn(spec.id,spec.fallbackGlb,options);
+      }
       rec.root.rotation.y = spec.rotationY || 0;
       scene.add(rec.root);
       npcInstances.push({ spec, rec, basePos: new THREE.Vector3(...spec.position) });
@@ -600,6 +605,7 @@ async function boot() {
     triggers.update(player.root.position);
     updateFriends(dt,player.root.position);
     charEngine.update(dt);
+    if(kylie)kylie.rec.attend(camera.position.distanceToSquared(kylie.basePos)<64?camera.position:null,dt);
     audio.updateLipSync();
 
     // Animate astrolabes, floating crystals, lanterns, and butterflies

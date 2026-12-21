@@ -433,7 +433,8 @@ NPC_CAST.push(...[
     ],
     "rotationY": 0.8,
     "scale": 1.0,
-    "glb": "./assets/grandkids/models/kylie_kangaroo_lod0.glb",
+    "glb": "./assets/grandkids/models/kylie_reference_r06.glb",
+    "fallbackGlb": "./assets/grandkids/models/kylie_kangaroo_lod0.glb",
     "power": "superJump",
     "voices": {
       "greeting": "./assets/grandkids/audio/voices/kylie_kangaroo_greet.mp3",

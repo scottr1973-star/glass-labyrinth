@@ -15,12 +15,17 @@ export function createCharacterEngine(THREE, GLTFLoaderClass) {
     root.scale.setScalar(scale);
 
     let skinned = null;
+    const faces=[];
+    const head=root.getObjectByName('Head');
+    const look=new THREE.Vector3();
+    let gazeX=0,gazeY=0,clock=0;
     root.traverse((o) => {
       if (o.isMesh || o.isSkinnedMesh) {
         o.castShadow = true;
         o.receiveShadow = true;
         o.frustumCulled = false;
-        if (o.isSkinnedMesh) skinned = o;
+        if (o.isSkinnedMesh && (!skinned || o.morphTargetDictionary?.Talk_Jaw!==undefined)) skinned=o;
+        if(o.morphTargetDictionary)faces.push(o);
         if (o.material) {
           o.material.transparent = false;
           o.material.envMapIntensity = 0.9;
@@ -46,6 +51,32 @@ export function createCharacterEngine(THREE, GLTFLoaderClass) {
         next.reset().setEffectiveWeight(1).play();
         if (currentAction) currentAction.crossFadeTo(next, fade, true);
         currentAction = next;
+      },
+      attend(target,dt){
+        if(!head || !faces.length)return;
+        clock+=dt;
+        const phase=clock%4.63;
+        const blink=Math.max(0,1-Math.abs(phase-2.15)/.095);
+        let x=0,y=0;
+        if(target){
+          look.copy(target);
+          head.worldToLocal(look);
+          if(look.z>.05){
+            x=THREE.MathUtils.clamp(look.x/Math.max(.2,look.z)*2,-.85,.85);
+            y=THREE.MathUtils.clamp((look.y-.075)/Math.max(.2,look.z)*2,-.7,.7);
+          }
+        }
+        gazeX+=(x-gazeX)*(1-Math.exp(-14*dt));
+        gazeY+=(y-gazeY)*(1-Math.exp(-14*dt));
+        for(const mesh of faces){
+          const set=(key,value)=>{const i=mesh.morphTargetDictionary[key];if(i!==undefined)mesh.morphTargetInfluences[i]=value};
+          set('Blink',blink);
+          for(const side of ['Right','Left']){
+            const prefix='Gaze_'+side+'_';
+            set(prefix+'X_Pos',Math.max(0,gazeX));set(prefix+'X_Neg',Math.max(0,-gazeX));
+            set(prefix+'Y_Pos',Math.max(0,gazeY));set(prefix+'Y_Neg',Math.max(0,-gazeY));
+          }
+        }
       },
       setTalkJaw(v) {
         const idx = skinned?.morphTargetDictionary?.Talk_Jaw;
