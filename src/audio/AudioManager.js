@@ -102,8 +102,9 @@ export class AudioManager {
     if (this.muted || !url) return;
     this.unlock();
     this.stopVoice();
+    const request = this.voiceRequest;
     const buf = await this.loadBuffer(url);
-    if (!buf || !this.ctx) return;
+    if (!buf || !this.ctx || this.muted || request !== this.voiceRequest) return;
     const src = this.ctx.createBufferSource();
     src.buffer = buf;
     const gain = this.ctx.createGain();
@@ -114,6 +115,7 @@ export class AudioManager {
     this.activeVoice = src;
     this.activeSpeakerRecord = characterRecord;
     src.onended = () => {
+      if (this.activeVoice !== src) return;
       if (this.activeSpeakerRecord) this.activeSpeakerRecord.setTalkJaw(0);
       this.activeVoice = null;
       this.activeSpeakerRecord = null;
@@ -122,6 +124,7 @@ export class AudioManager {
   }
 
   stopVoice() {
+    this.voiceRequest = Symbol();
     if (this.activeVoice) {
       try { this.activeVoice.stop(); } catch {}
       this.activeVoice = null;
