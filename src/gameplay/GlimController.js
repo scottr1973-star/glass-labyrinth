@@ -240,13 +240,29 @@ export class GlimController {
         if (!this.blocked) this.jumpQueued = true;
       });
 
-    document.getElementById('touch-run').addEventListener('click', () => {
+    const runButton=document.getElementById('touch-run');
+    const toggleRun=()=>{
       if (this.blocked) return;
       this.touchRun = !this.touchRun;
       document.getElementById('touch-run').setAttribute(
         'aria-pressed', String(this.touchRun)
       );
+      runButton.textContent=this.touchRun?'Run on':'Run';
+    };
+    runButton.addEventListener('pointerdown',e=>{
+      if(e.button!==0)return;
+      e.preventDefault();toggleRun();
     });
+    runButton.addEventListener('click',e=>{if(e.detail===0 && !e.pointerType)toggleRun()});
+    const orient=()=>{
+      if(this.blocked)return;
+      this.camPitch=0;
+      this.camYaw=this.facingYaw+Math.PI;
+      this.visualFrame.copy(this.body.frame);
+    };
+    document.getElementById('touch-orient').addEventListener('pointerdown',orient);
+    document.getElementById('btn-orient').addEventListener('click',orient);
+    window.addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.repeat)orient()});
 
     for (const id of ['btn-view','touch-view'])
       document.getElementById(id)
