@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Glass Labyrinth | Moonskai Labs</title>
   <link rel="stylesheet" href="/src/styles/hud.css" />
-</head>
+<style>
+#rose-menu{position:relative;pointer-events:auto}
+#rose-menu summary{cursor:pointer;list-style:none}
+#rose-menu nav{position:absolute;right:0;top:calc(100% + 8px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;background:#15112bf5;padding:10px;border:1px solid #c59cea77;border-radius:12px;width:min(265px,80vw);max-height:60dvh;overflow:auto}
+#rose-menu nav .icon-btn{display:block;white-space:normal;min-height:40px;font-size:13px}
+#touch-run,#touch-orient{touch-action:none}
+@media(max-height:460px){#touch-controls .touch-btns{bottom:126px;grid-template-columns:repeat(3,49px);gap:4px}#touch-controls .touch-btns button{width:49px;height:39px}}
+</style></head>
 <body>
   <canvas id="gl-canvas"></canvas>
 
@@ -43,13 +50,16 @@
     </div>
 
     <div class="hud-group">
+      <details id="rose-menu"><summary class="icon-btn">Menu</summary><nav>
+      <button class="icon-btn" id="btn-full">Fullscreen</button>
+      <button class="icon-btn" id="btn-orient">Orient (R)</button>
       <button class="icon-btn" id="btn-preset" title="Cycle Lighting Atmosphere (1/2/3)">☀ Sunlit</button>
       <button class="icon-btn" id="btn-map" title="Wing Fast-Travel (M)">✦ Wings</button>
         <button class="icon-btn" id="btn-view" title="Switch view (V)">3rd person</button>
         <button class="icon-btn" id="btn-grip" title="Toggle surface grip (C)">Grip on</button>
       <button class="icon-btn" id="btn-quests" title="Quest Journal (J)">✦ Quests</button>
       <button class="icon-btn" id="btn-quality" title="Cycle Graphics Quality">⚡ High</button>
-      <button class="icon-btn" id="btn-audio" title="Toggle Audio">🔊</button>
+      <button class="icon-btn" id="btn-audio" title="Toggle Audio">🔊</button></nav></details>
     </div>
   </header>
 
@@ -138,10 +148,20 @@
       <button id="touch-jump">Jump</button>
         <button id="touch-view">3rd</button>
         <button id="touch-grip">Grip on</button>
-        <button id="touch-run" aria-pressed="false">Run</button>
+        <button id="touch-run" aria-pressed="false">Run</button><button id="touch-orient">Orient</button>
     </div>
   </div>
 
   <script type="module" src="/src/main.js"></script>
-</body>
+<script>
+const menu=document.getElementById('rose-menu'),full=document.getElementById('btn-full');
+document.addEventListener('click',e=>{if(!menu.contains(e.target)||e.target.closest('button'))menu.open=false});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu.open=false});
+if(!document.fullscreenEnabled)full.remove();
+full.onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{full.textContent='Retry fullscreen'}
+};
+document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen');
+</script></body>
 </html>
