@@ -12,7 +12,16 @@
 #rose-menu nav .icon-btn{display:block;white-space:normal;min-height:40px;font-size:13px}
 #touch-run,#touch-orient{touch-action:none}
 @media(max-height:460px){#touch-controls .touch-btns{bottom:126px;grid-template-columns:repeat(3,49px);gap:4px}#touch-controls .touch-btns button{width:49px;height:39px}}
-</style></head>
+</style>  <!-- Glass Labyrinth Evergreen PWA -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#140f2d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Glass Labyrinth" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+</head>
 <body>
   <canvas id="gl-canvas"></canvas>
 
@@ -163,5 +172,12 @@ full.onclick=async()=>{
  catch{full.textContent='Retry fullscreen'}
 };
 document.addEventListener('fullscreenchange',()=>full.textContent=document.fullscreenElement?'Exit fullscreen':'Fullscreen');
-</script></body>
+</script>  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
 </html>
