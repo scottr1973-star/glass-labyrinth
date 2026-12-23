@@ -461,7 +461,7 @@ NPC_CAST.push(...[
     ],
     "rotationY": 0,
     "scale": 1.0,
-    "glb": "./assets/grandkids/models/jaxsun_rabbit_lod0.glb",
+    "glb": "./assets/grandkids/models/jaxsun_rabbit_r07.glb",
     "power": "prismDash",
     "voices": {
       "greeting": "./assets/grandkids/audio/voices/jaxsun_rabbit_greet.mp3",
@@ -488,7 +488,7 @@ NPC_CAST.push(...[
     ],
     "rotationY": -1.3,
     "scale": 1.0,
-    "glb": "./assets/grandkids/models/grace_lynn_goose_lod0.glb",
+    "glb": "./assets/grandkids/models/grace_lynn_goose_r07.glb",
     "power": "featherfall",
     "voices": {
       "greeting": "./assets/grandkids/audio/voices/grace_lynn_goose_greet.mp3",
@@ -515,7 +515,7 @@ NPC_CAST.push(...[
     ],
     "rotationY": 1.3,
     "scale": 1.0,
-    "glb": "./assets/grandkids/models/hazel_hedgehog_lod0.glb",
+    "glb": "./assets/grandkids/models/hazel_hedgehog_r07.glb",
     "power": "superJump",
     "voices": {
       "greeting": "./assets/grandkids/audio/voices/hazel_hedgehog_greet.mp3",
@@ -542,7 +542,7 @@ NPC_CAST.push(...[
     ],
     "rotationY": -2.3,
     "scale": 1.0,
-    "glb": "./assets/grandkids/models/skyler_swan_lod0.glb",
+    "glb": "./assets/grandkids/models/skyler_swan_r07.glb",
     "power": "featherfall",
     "voices": {
       "greeting": "./assets/grandkids/audio/voices/skyler_swan_greet.mp3",
@@ -569,7 +569,7 @@ NPC_CAST.push(...[
     ],
     "rotationY": 0.5,
     "scale": 1.0,
-    "glb": "./assets/grandkids/models/everly_emu_lod0.glb",
+    "glb": "./assets/grandkids/models/everly_emu_r07.glb",
     "power": "superJump",
     "voices": {
       "greeting": "./assets/grandkids/audio/voices/everly_emu_greet.mp3",
