@@ -654,11 +654,10 @@
     });
 
     // === CLEAN SCULPTED R08/R09/R10 CHARACTERS (ZERO V5 WEIRD OVERLAID BODIES!) ===
-    const glbCache = {};
     async function loadChar(file, targetH) {
-      if (!glbCache[file]) glbCache[file] = await gltfLoader.loadAsync(`./models/${file}`);
-      const g = glbCache[file];
-      const m = g.scene.clone(true);
+      // Load fresh intact skeleton per character (NEVER clone(true) a SkinnedMesh or skeleton breaks!)
+      const g = await gltfLoader.loadAsync(`./models/${file}`);
+      const m = g.scene;
       m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(m);
       const sz = new THREE.Vector3(), ctr = new THREE.Vector3();
@@ -666,7 +665,7 @@
       const sc = sz.y > 0.001 ? targetH / sz.y : 1;
       m.scale.setScalar(sc);
       m.position.set(-ctr.x * sc, -box.min.y * sc, -ctr.z * sc);
-      m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
+      m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
       const root = new THREE.Group(); root.add(m);
       const mixer = new THREE.AnimationMixer(m);
       const actions = {};
