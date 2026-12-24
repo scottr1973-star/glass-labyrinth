@@ -1,0 +1,8 @@
+{
+  "name": "The Glass Labyrinth \u2014 Escher Cathedral",
+  "short_name": "Glass Labyrinth",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#050914",
+  "theme_color": "#050914"
+}
