@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#050914" />
   <title>The Glass Labyrinth — Moonskai v1.16 Escher Cathedral</title>
+  <link rel="icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
   <link rel="manifest" href="./manifest.json" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -226,7 +228,7 @@
     const vfx = createVfxEngine(THREE);
     const opticalField = createOpticalField();
     const surfaceField = createSurfaceField(THREE);
-    const gravityEngine = createGravityWalkEngine();
+    const gravityEngine = createGravityWalkEngine(THREE);
     const dreamLayout = createDreamLayout({ count: 16, radius: 9.5, floorY: 0, seed: 42 });
 
     quests.register({ id: 'prism_key', title: 'Align Prism Light-Beam Gallery (North)', target: 3 });
@@ -367,7 +369,7 @@
     };
 
     // === PRELOAD ALL 8 REAL 3D ITEM GLBs ===
-    const gltfLoader = new THREE.GLTFLoader();
+    const gltfLoader = new (window.GLTFLoader || THREE.GLTFLoader)();
     const itemFiles = {
       lens: 'gl_item_sunbeam_focusing_lens.glb',
       charm: 'gl_item_gravity_flip_charm.glb',

@@ -4,7 +4,7 @@
  * with quaternion alignment, raycast grounding along -upVector, and non-violent rescue.
  */
 
-export function createGravityWalkEngine(THREE, { gravity = 22.0, jumpSpeed = 8.4, slerpRate = 8.0 } = {}) {
+export function createGravityWalkEngine(THREE = globalThis.THREE, { gravity = 22.0, jumpSpeed = 8.4, slerpRate = 8.0 } = {}) {
   const raycaster = new THREE.Raycaster();
   const surfaces = [];
   const pads = [];
