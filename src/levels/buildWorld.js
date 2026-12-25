@@ -4,14 +4,8 @@
  * and all 8 real 3D item GLBs loaded via GLTFLoader.
  */
 import * as THREE from 'three';
-import {
-  createReflectorStation,
-  createDreamGarden,
-  createFacetedSpireGeometry,
-  createPrismaticSkyline
-} from '@engine/index.mjs';
 import { ITEM_ASSETS } from '../data/itemRegistry.js';
-import { createInstancedBatch, createSurfaceField } from '@engine/index.mjs';
+import { createInstancedBatch } from '@engine/index.mjs';
 import {
   buildCathedralColumn,
   buildStainedGlassArch,
@@ -68,7 +62,6 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
 
   function cloneItem(key, scaleMult = 1.0) {
     const obj = itemTemplates[key].clone(true);
-    obj.userData.mskNoCollision = true;
     obj.scale.setScalar((ITEM_ASSETS[key].scale || 1.0) * scaleMult);
     return obj;
   }
@@ -121,7 +114,6 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   overheadRose.rotation.x = Math.PI / 2;
   overheadRose.position.y = 16.5;
   overheadRose.material.side = THREE.DoubleSide;
-    overheadRose.userData.mskCollider = true;
   worldGroup.add(overheadRose);
 
   // Rotating Celestial Brass Astrolabe above center
@@ -159,7 +151,6 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   // Connecting sunlit glass bridges
   addFloorDeck(0, 0, -23.5, 6.4, 14, mats.escherWalkway);      // North bridge
   addFloorDeck(23.5, 0, 0, 14, 6.4, mats.escherWalkway);       // East bridge
-  buildRoseArcade(worldGroup);
   addFloorDeck(-23.5, 0, 0, 14, 6.4, mats.escherWalkway);      // West bridge
   // Diagonal bridges (SW Tea House & SE Observatory)
   const swBridge = new THREE.Mesh(new THREE.BoxGeometry(6.0, 0.5, 16), mats.botanicalFloor);
@@ -194,7 +185,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   const prismPuzzle = {
     aligned: [false, false, false],
     solved: false,
-    optics: [],
+    beams: [],
     keyMesh: null
   };
   const lensCoords = [
@@ -208,8 +199,8 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     ped.castShadow = ped.receiveShadow = true;
     worldGroup.add(ped);
 
-    const lensObj = cloneItem('sunbeamLens', 0.48);
-    lensObj.position.set(lpos.x, 1.30, lpos.z);
+    const lensObj = cloneItem('sunbeamLens', 1.0);
+    lensObj.position.set(lpos.x, 1.85, lpos.z);
     lensObj.rotation.y = (idx + 1) * 1.1;
     worldGroup.add(lensObj);
 
@@ -221,14 +212,19 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     statusRing.position.set(lpos.x, 0.14, lpos.z);
     worldGroup.add(statusRing);
 
-    // Physical reflection station with adjustable optical direction.
-    const optical = createReflectorStation(THREE, worldGroup, {
-      start: new THREE.Vector3(lpos.x, 2.2, lpos.z),
-      receiver: receiverPos.clone(),
-      sourceOffset: [idx === 0 ? -2.4 : 2.4, 0, 3.2],
-      initialSteps: idx + 1
-    });
-    prismPuzzle.optics.push(optical);
+    // Volumetric light beam cylinder from lens to Crystal Receiver
+    const start = new THREE.Vector3(lpos.x, 1.9, lpos.z);
+    const dir = new THREE.Vector3().subVectors(receiverPos, start);
+    const len = dir.length();
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, len, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffe48a, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    beam.position.copy(start).add(receiverPos).multiplyScalar(0.5);
+    beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+    beam.visible = false;
+    worldGroup.add(beam);
+    prismPuzzle.beams.push(beam);
 
     interactables.push({
       id: `lens_${idx}`,
@@ -236,10 +232,10 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       index: idx,
       position: new THREE.Vector3(lpos.x, 1.2, lpos.z),
       radius: 3.1,
-      label: `Rotate Sunbeam Reflector #${idx + 1}`,
+      label: `Align Sunbeam Focusing Lens #${idx + 1}`,
       lensObj,
       statusRing,
-      optical
+      beam
     });
   });
 
@@ -414,7 +410,6 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   // Bioluminescent Glasshouse Ferns
   for (const [fx, fz, sc] of [[-23, 30, 1.1], [-42, 29, 1.3], [-42, 40, 1.2], [-24, 42, 0.95]]) {
     const fern = buildBotanicalFern(mats, sc);
-      fern.userData.mskNoCollision = true;
     fern.position.set(fx, 0, fz);
     worldGroup.add(fern);
   }
@@ -517,11 +512,9 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       color: palette[i % palette.length]
     });
   }
-  const instCrystalGeo = createFacetedSpireGeometry(THREE, {
-    radius: .42, height: 2.2, sides: 8
-  });
+  const instCrystalGeo = new THREE.ConeGeometry(0.42, 2.2, 6);
   const instCrystalMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, vertexColors: true, roughness: 0.14, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.05
+    color: 0xffffff, roughness: 0.14, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.05
   });
   const instancedCrystals = createInstancedBatch(THREE, instCrystalGeo, instCrystalMat, instTransforms);
   worldGroup.add(instancedCrystals);
@@ -531,11 +524,11 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   // =========================================================================
   const propLoader = new THREE.TextureLoader();
   const heroPropPlacements = [
-    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_geode_crystal_cluster.png`, pos: [-40.5, 2.3, -7.8], size: 4.4 },
-    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_mirror_portal_arch.png`, pos: [41.0, 2.8, -8.5], size: 5.4 },
-    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_crystal_bonsai_tree.png`, pos: [-26.2, 1.9, 32.2], size: 3.6 },
-    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_prism_tea_set.png`, pos: [-34.0, 1.85, 34.4], size: 1.9 },
-    { file: `${import.meta.env.BASE_URL}assets/props/png/gl_prop_celestial_orrery.png`, pos: [33.0, 6.2, 26.2], size: 4.0 }
+    { file: './assets/props/png/gl_prop_geode_crystal_cluster.png', pos: [-40.5, 2.3, -7.8], size: 4.4 },
+    { file: './assets/props/png/gl_prop_mirror_portal_arch.png', pos: [41.0, 2.8, -8.5], size: 5.4 },
+    { file: './assets/props/png/gl_prop_crystal_bonsai_tree.png', pos: [-26.2, 1.9, 32.2], size: 3.6 },
+    { file: './assets/props/png/gl_prop_prism_tea_set.png', pos: [-34.0, 1.85, 34.4], size: 1.9 },
+    { file: './assets/props/png/gl_prop_celestial_orrery.png', pos: [33.0, 6.2, 26.2], size: 4.0 }
   ];
   for (const hp of heroPropPlacements) {
     const tex = propLoader.load(hp.file);
@@ -557,157 +550,10 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     worldGroup.add(cross);
   }
 
-
-  // ==========================================================
-  // MOONLIT UNDERTERRACE
-  // Safe lower exploration layer and physical return staircase.
-  // ==========================================================
-
-  const lowerTerrace = new THREE.Mesh(
-    new THREE.CylinderGeometry(60, 61, .8, 64),
-    mats.botanicalFloor
-  );
-
-  lowerTerrace.position.y = -6.4;
-  lowerTerrace.receiveShadow = true;
-  lowerTerrace.userData.mskNoClimb = true;
-  worldGroup.add(lowerTerrace);
-
-  const terraceRim = new THREE.Mesh(
-    new THREE.TorusGeometry(59.5, .12, 8, 80),
-    mats.antiqueBrass
-  );
-
-  terraceRim.rotation.x = Math.PI / 2;
-  terraceRim.position.y = -5.94;
-  worldGroup.add(terraceRim);
-
-  const returnStairs = buildEscherStaircase(
-    mats, 18, 4.6, .34, 1.0
-  );
-
-  returnStairs.position.set(0, -6, 35.4);
-  worldGroup.add(returnStairs);
-
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4;
-    const crystals = buildCrystalCluster(
-      mats, 3, 1.2, i % 2 === 0
-    );
-
-    crystals.position.set(
-      Math.cos(a) * 54,
-      -6,
-      Math.sin(a) * 54
-    );
-
-    worldGroup.add(crystals);
-  }
-
-  // ==========================================================
-  // MOONSKAI STATIC SURFACE FIELD
-  // Real architectural meshes, not rectangular floor estimates.
-  // ==========================================================
-
-  for (const entry of animatedObjects)
-    entry.obj.userData.mskNoCollision = true;
-
-  worldGroup.updateMatrixWorld(true);
-
-  const surfaceField = createSurfaceField(THREE);
-
-  const solidTypes = new Set([
-    'BoxGeometry',
-    'CylinderGeometry',
-    'ConeGeometry',
-    'OctahedronGeometry'
-  ]);
-
-  worldGroup.traverse(mesh => {
-    if (!mesh.isMesh || mesh.isInstancedMesh) return;
-
-    for (let node = mesh; node; node = node.parent) {
-      if (node.userData.mskNoCollision) return;
-      if (node === worldGroup) break;
-    }
-
-    if (
-      !solidTypes.has(mesh.geometry.type) &&
-      !mesh.userData.mskCollider
-    ) return;
-
-    const size = new THREE.Box3()
-      .setFromObject(mesh)
-      .getSize(new THREE.Vector3());
-
-    const climb =
-      !mesh.userData.mskNoClimb &&
-      (
-        size.y > 1.8 ||
-        mesh.userData.mskCollider ||
-        (
-          mesh.geometry.type === 'BoxGeometry' &&
-          size.x > 2.5 &&
-          size.z > 2.5
-        )
-      );
-
-    surfaceField.add(mesh, { climb });
-  });
-
-  console.info(
-    'Moonskai physical surfaces registered:',
-    surfaceField.size
-  );
-
-  // Instanced animated fantasy vegetation.
-  const ambientGardens = [
-    { position: [-18, -6, 20], radius: 7, flowerCount: 60, butterflyCount: 20, seed: 13 },
-    { position: [-10, 0, 10], radius: 3.2, flowerCount: 24, butterflyCount: 8, seed: 29 },
-    { position: [-38, 0, 38], radius: 4.5, flowerCount: 36, butterflyCount: 12, seed: 72 }
-  ].map(config => {
-    const garden = createDreamGarden(THREE, config);
-    garden.root.position.set(...config.position);
-    worldGroup.add(garden.root);
-    return garden;
-  });
-
-  const skyline = createPrismaticSkyline(THREE, {
-    count: 16, radius: 68, floorY: -6
-  });
-  worldGroup.add(skyline.root);
-
-  const powerUps = [
-    ['superJump', [3, .8, 6], 0xffcf57],
-    ['prismDash', [2, .8, -32], 0x55f4ff],
-    ['featherfall', [31, .8, 3], 0xc28dff],
-    ['superJump', [-18, -5.2, 20], 0x79ff9c]
-  ].map(([id, pos, color]) => {
-    const obj = new THREE.Mesh(
-      new THREE.OctahedronGeometry(.36, 0),
-      new THREE.MeshStandardMaterial({
-        color, emissive: color, emissiveIntensity: .9,
-        roughness: .22, metalness: .18
-      })
-    );
-    obj.position.set(...pos);
-    obj.userData.mskNoCollision = true;
-    worldGroup.add(obj);
-    return { id, obj, baseY: pos[1], readyAt: 0 };
-  });
-
   onProgress(0.45);
 
-
   return {
-    ambientGardens,
-    powerUps,
     worldGroup,
-    surfaceField,
-    gravityTargets: {
-      wall: escherWall,
-      ceiling: escherCeiling
-    },
     animatedObjects,
     shards,
     butterflies,
@@ -723,12 +569,8 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       if (x >= 22 && z >= 22) return 4.0;
       return 0.0;
     },
-    getWingName(x, z, y = 0) {
-      if (y < -1.5 && Math.hypot(x + 18, z - 20) < 13)
-        return 'Crystal Bloom Garden';
-      if (y < -1.5) return 'Moonlit Underterrace';
+    getWingName(x, z) {
       if (z < -22) return 'Prism Light-Beam Gallery';
-      if (x > 17 && x < 30 && Math.abs(z) < 3.5) return 'Rose Arcade';
       if (x > 22 && z < 16) return 'Escher Gravity-Walk Gallery';
       if (x < -22 && z < 16) return 'Acoustic Chime Hall';
       if (x < -16 && z > 18) return 'Botanical Tea House';
@@ -736,56 +578,4 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       return 'Grand Atrium Hub';
     }
   };
-}
-
-// GL-D05. Compact box instances from Studio's rose-arcade native scene.
-// Map the long axis to the east bridge. Use continuous physical decks under the glass.
-function buildRoseArcade(parent) {
- const tiles=[["panel","ruby",-3,0,-7,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-3,8,-7,0.94,0.12,0.94,0,0,0,1],["panel","blue",-1,0,-7,0.94,0.12,0.94,0,0,0,1],["panel","blue",-1,8,-7,0.94,0.12,0.94,0,0,0,1],["panel","jade",1,0,-7,0.94,0.12,0.94,0,0,0,1],["panel","jade",1,8,-7,0.94,0.12,0.94,0,0,0,1],["panel","ruby",3,0,-7,0.94,0.12,0.94,0,0,0,1],["panel","ruby",3,8,-7,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,-7,0.25,4,1,0,0,0,1],["window","blue",-3.72,2,-7,0.08,0.84,0.84,0,0,0,1],["window","jade",-3.72,4,-7,0.08,0.84,0.84,0,0,0,1],["window","ruby",-3.72,6,-7,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,-6,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,-7,0.25,4,1,0,0,0,1],["window","blue",3.72,2,-7,0.08,0.84,0.84,0,0,0,1],["window","jade",3.72,4,-7,0.08,0.84,0.84,0,0,0,1],["window","ruby",3.72,6,-7,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,-6,0.12,4,0.12,0,0,0,1],["panel","blue",-3,0,-5,0.94,0.12,0.94,0,0,0,1],["panel","blue",-3,8,-5,0.94,0.12,0.94,0,0,0,1],["panel","jade",-1,0,-5,0.94,0.12,0.94,0,0,0,1],["panel","jade",-1,8,-5,0.94,0.12,0.94,0,0,0,1],["panel","ruby",1,0,-5,0.94,0.12,0.94,0,0,0,1],["panel","ruby",1,8,-5,0.94,0.12,0.94,0,0,0,1],["panel","blue",3,0,-5,0.94,0.12,0.94,0,0,0,1],["panel","blue",3,8,-5,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,-5,0.25,4,1,0,0,0,1],["window","jade",-3.72,2,-5,0.08,0.84,0.84,0,0,0,1],["window","ruby",-3.72,4,-5,0.08,0.84,0.84,0,0,0,1],["window","blue",-3.72,6,-5,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,-4,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,-5,0.25,4,1,0,0,0,1],["window","jade",3.72,2,-5,0.08,0.84,0.84,0,0,0,1],["window","ruby",3.72,4,-5,0.08,0.84,0.84,0,0,0,1],["window","blue",3.72,6,-5,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,-4,0.12,4,0.12,0,0,0,1],["panel","jade",-3,0,-3,0.94,0.12,0.94,0,0,0,1],["panel","jade",-3,8,-3,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-1,0,-3,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-1,8,-3,0.94,0.12,0.94,0,0,0,1],["panel","blue",1,0,-3,0.94,0.12,0.94,0,0,0,1],["panel","blue",1,8,-3,0.94,0.12,0.94,0,0,0,1],["panel","jade",3,0,-3,0.94,0.12,0.94,0,0,0,1],["panel","jade",3,8,-3,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,-3,0.25,4,1,0,0,0,1],["window","ruby",-3.72,2,-3,0.08,0.84,0.84,0,0,0,1],["window","blue",-3.72,4,-3,0.08,0.84,0.84,0,0,0,1],["window","jade",-3.72,6,-3,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,-2,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,-3,0.25,4,1,0,0,0,1],["window","ruby",3.72,2,-3,0.08,0.84,0.84,0,0,0,1],["window","blue",3.72,4,-3,0.08,0.84,0.84,0,0,0,1],["window","jade",3.72,6,-3,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,-2,0.12,4,0.12,0,0,0,1],["panel","ruby",-3,0,-1,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-3,8,-1,0.94,0.12,0.94,0,0,0,1],["panel","blue",-1,0,-1,0.94,0.12,0.94,0,0,0,1],["panel","blue",-1,8,-1,0.94,0.12,0.94,0,0,0,1],["panel","jade",1,0,-1,0.94,0.12,0.94,0,0,0,1],["panel","jade",1,8,-1,0.94,0.12,0.94,0,0,0,1],["panel","ruby",3,0,-1,0.94,0.12,0.94,0,0,0,1],["panel","ruby",3,8,-1,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,-1,0.25,4,1,0,0,0,1],["window","blue",-3.72,2,-1,0.08,0.84,0.84,0,0,0,1],["window","jade",-3.72,4,-1,0.08,0.84,0.84,0,0,0,1],["window","ruby",-3.72,6,-1,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,0,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,-1,0.25,4,1,0,0,0,1],["window","blue",3.72,2,-1,0.08,0.84,0.84,0,0,0,1],["window","jade",3.72,4,-1,0.08,0.84,0.84,0,0,0,1],["window","ruby",3.72,6,-1,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,0,0.12,4,0.12,0,0,0,1],["panel","blue",-3,0,1,0.94,0.12,0.94,0,0,0,1],["panel","blue",-3,8,1,0.94,0.12,0.94,0,0,0,1],["panel","jade",-1,0,1,0.94,0.12,0.94,0,0,0,1],["panel","jade",-1,8,1,0.94,0.12,0.94,0,0,0,1],["panel","ruby",1,0,1,0.94,0.12,0.94,0,0,0,1],["panel","ruby",1,8,1,0.94,0.12,0.94,0,0,0,1],["panel","blue",3,0,1,0.94,0.12,0.94,0,0,0,1],["panel","blue",3,8,1,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,1,0.25,4,1,0,0,0,1],["window","jade",-3.72,2,1,0.08,0.84,0.84,0,0,0,1],["window","ruby",-3.72,4,1,0.08,0.84,0.84,0,0,0,1],["window","blue",-3.72,6,1,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,2,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,1,0.25,4,1,0,0,0,1],["window","jade",3.72,2,1,0.08,0.84,0.84,0,0,0,1],["window","ruby",3.72,4,1,0.08,0.84,0.84,0,0,0,1],["window","blue",3.72,6,1,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,2,0.12,4,0.12,0,0,0,1],["panel","jade",-3,0,3,0.94,0.12,0.94,0,0,0,1],["panel","jade",-3,8,3,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-1,0,3,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-1,8,3,0.94,0.12,0.94,0,0,0,1],["panel","blue",1,0,3,0.94,0.12,0.94,0,0,0,1],["panel","blue",1,8,3,0.94,0.12,0.94,0,0,0,1],["panel","jade",3,0,3,0.94,0.12,0.94,0,0,0,1],["panel","jade",3,8,3,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,3,0.25,4,1,0,0,0,1],["window","ruby",-3.72,2,3,0.08,0.84,0.84,0,0,0,1],["window","blue",-3.72,4,3,0.08,0.84,0.84,0,0,0,1],["window","jade",-3.72,6,3,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,4,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,3,0.25,4,1,0,0,0,1],["window","ruby",3.72,2,3,0.08,0.84,0.84,0,0,0,1],["window","blue",3.72,4,3,0.08,0.84,0.84,0,0,0,1],["window","jade",3.72,6,3,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,4,0.12,4,0.12,0,0,0,1],["panel","ruby",-3,0,5,0.94,0.12,0.94,0,0,0,1],["panel","ruby",-3,8,5,0.94,0.12,0.94,0,0,0,1],["panel","blue",-1,0,5,0.94,0.12,0.94,0,0,0,1],["panel","blue",-1,8,5,0.94,0.12,0.94,0,0,0,1],["panel","jade",1,0,5,0.94,0.12,0.94,0,0,0,1],["panel","jade",1,8,5,0.94,0.12,0.94,0,0,0,1],["panel","ruby",3,0,5,0.94,0.12,0.94,0,0,0,1],["panel","ruby",3,8,5,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,5,0.25,4,1,0,0,0,1],["window","blue",-3.72,2,5,0.08,0.84,0.84,0,0,0,1],["window","jade",-3.72,4,5,0.08,0.84,0.84,0,0,0,1],["window","ruby",-3.72,6,5,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,6,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,5,0.25,4,1,0,0,0,1],["window","blue",3.72,2,5,0.08,0.84,0.84,0,0,0,1],["window","jade",3.72,4,5,0.08,0.84,0.84,0,0,0,1],["window","ruby",3.72,6,5,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,6,0.12,4,0.12,0,0,0,1],["panel","blue",-3,0,7,0.94,0.12,0.94,0,0,0,1],["panel","blue",-3,8,7,0.94,0.12,0.94,0,0,0,1],["panel","jade",-1,0,7,0.94,0.12,0.94,0,0,0,1],["panel","jade",-1,8,7,0.94,0.12,0.94,0,0,0,1],["panel","ruby",1,0,7,0.94,0.12,0.94,0,0,0,1],["panel","ruby",1,8,7,0.94,0.12,0.94,0,0,0,1],["panel","blue",3,0,7,0.94,0.12,0.94,0,0,0,1],["panel","blue",3,8,7,0.94,0.12,0.94,0,0,0,1],["wall","stone",-4,4,7,0.25,4,1,0,0,0,1],["window","jade",-3.72,2,7,0.08,0.84,0.84,0,0,0,1],["window","ruby",-3.72,4,7,0.08,0.84,0.84,0,0,0,1],["window","blue",-3.72,6,7,0.08,0.84,0.84,0,0,0,1],["column","gold",-3.5,4,8,0.12,4,0.12,0,0,0,1],["wall","stone",4,4,7,0.25,4,1,0,0,0,1],["window","jade",3.72,2,7,0.08,0.84,0.84,0,0,0,1],["window","ruby",3.72,4,7,0.08,0.84,0.84,0,0,0,1],["window","blue",3.72,6,7,0.08,0.84,0.84,0,0,0,1],["column","gold",3.5,4,8,0.12,4,0.12,0,0,0,1],["step","stone",-2,0.3,-6,1,0.2,0.36,0,0,0,1],["inverted","stone",2,7.7,6,1,0.2,0.36,0,0,0,1],["step","stone",-2,0.7,-5.3,1,0.2,0.36,0,0,0,1],["inverted","stone",2,7.3,5.3,1,0.2,0.36,0,0,0,1],["step","stone",-2,1.1,-4.6,1,0.2,0.36,0,0,0,1],["inverted","stone",2,6.9,4.6,1,0.2,0.36,0,0,0,1],["step","stone",-2,1.5,-3.9,1,0.2,0.36,0,0,0,1],["inverted","stone",2,6.5,3.9,1,0.2,0.36,0,0,0,1],["step","stone",-2,1.9,-3.2,1,0.2,0.36,0,0,0,1],["inverted","stone",2,6.1,3.2,1,0.2,0.36,0,0,0,1],["step","stone",-2,2.3,-2.5,1,0.2,0.36,0,0,0,1],["inverted","stone",2,5.7,2.5,1,0.2,0.36,0,0,0,1],["step","stone",-2,2.7,-1.8,1,0.2,0.36,0,0,0,1],["inverted","stone",2,5.3,1.8,1,0.2,0.36,0,0,0,1],["step","stone",-2,3.1,-1.1,1,0.2,0.36,0,0,0,1],["inverted","stone",2,4.9,1.1,1,0.2,0.36,0,0,0,1],["arch","gold",-3.378622,4.380679,-6,0.25,0.45,0.22,0,0,-0.05607,0.998427],["arch","gold",-3.209203,5.122949,-6,0.25,0.45,0.22,0,0,-0.167506,0.985871],["arch","gold",-2.878862,5.808909,-6,0.25,0.45,0.22,0,0,-0.276836,0.960917],["arch","gold",-2.404163,6.404163,-6,0.25,0.45,0.22,0,0,-0.382683,0.92388],["arch","gold",-1.808909,6.878862,-6,0.25,0.45,0.22,0,0,-0.483719,0.875223],["arch","gold",-1.122949,7.209203,-6,0.25,0.45,0.22,0,0,-0.578671,0.815561],["arch","gold",-0.380679,7.378622,-6,0.25,0.45,0.22,0,0,-0.666347,0.745642],["arch","gold",3.378622,4.380679,-6,0.25,0.45,0.22,0,0,0.05607,0.998427],["arch","gold",3.209203,5.122949,-6,0.25,0.45,0.22,0,0,0.167506,0.985871],["arch","gold",2.878862,5.808909,-6,0.25,0.45,0.22,0,0,0.276836,0.960917],["arch","gold",2.404163,6.404163,-6,0.25,0.45,0.22,0,0,0.382683,0.92388],["arch","gold",1.808909,6.878862,-6,0.25,0.45,0.22,0,0,0.483719,0.875223],["arch","gold",1.122949,7.209203,-6,0.25,0.45,0.22,0,0,0.578671,0.815561],["arch","gold",0.380679,7.378622,-6,0.25,0.45,0.22,0,0,0.666347,0.745642],["arch","gold",-3.378622,4.380679,0,0.25,0.45,0.22,0,0,-0.05607,0.998427],["arch","gold",-3.209203,5.122949,0,0.25,0.45,0.22,0,0,-0.167506,0.985871],["arch","gold",-2.878862,5.808909,0,0.25,0.45,0.22,0,0,-0.276836,0.960917],["arch","gold",-2.404163,6.404163,0,0.25,0.45,0.22,0,0,-0.382683,0.92388],["arch","gold",-1.808909,6.878862,0,0.25,0.45,0.22,0,0,-0.483719,0.875223],["arch","gold",-1.122949,7.209203,0,0.25,0.45,0.22,0,0,-0.578671,0.815561],["arch","gold",-0.380679,7.378622,0,0.25,0.45,0.22,0,0,-0.666347,0.745642],["arch","gold",3.378622,4.380679,0,0.25,0.45,0.22,0,0,0.05607,0.998427],["arch","gold",3.209203,5.122949,0,0.25,0.45,0.22,0,0,0.167506,0.985871],["arch","gold",2.878862,5.808909,0,0.25,0.45,0.22,0,0,0.276836,0.960917],["arch","gold",2.404163,6.404163,0,0.25,0.45,0.22,0,0,0.382683,0.92388],["arch","gold",1.808909,6.878862,0,0.25,0.45,0.22,0,0,0.483719,0.875223],["arch","gold",1.122949,7.209203,0,0.25,0.45,0.22,0,0,0.578671,0.815561],["arch","gold",0.380679,7.378622,0,0.25,0.45,0.22,0,0,0.666347,0.745642],["arch","gold",-3.378622,4.380679,6,0.25,0.45,0.22,0,0,-0.05607,0.998427],["arch","gold",-3.209203,5.122949,6,0.25,0.45,0.22,0,0,-0.167506,0.985871],["arch","gold",-2.878862,5.808909,6,0.25,0.45,0.22,0,0,-0.276836,0.960917],["arch","gold",-2.404163,6.404163,6,0.25,0.45,0.22,0,0,-0.382683,0.92388],["arch","gold",-1.808909,6.878862,6,0.25,0.45,0.22,0,0,-0.483719,0.875223],["arch","gold",-1.122949,7.209203,6,0.25,0.45,0.22,0,0,-0.578671,0.815561],["arch","gold",-0.380679,7.378622,6,0.25,0.45,0.22,0,0,-0.666347,0.745642],["arch","gold",3.378622,4.380679,6,0.25,0.45,0.22,0,0,0.05607,0.998427],["arch","gold",3.209203,5.122949,6,0.25,0.45,0.22,0,0,0.167506,0.985871],["arch","gold",2.878862,5.808909,6,0.25,0.45,0.22,0,0,0.276836,0.960917],["arch","gold",2.404163,6.404163,6,0.25,0.45,0.22,0,0,0.382683,0.92388],["arch","gold",1.808909,6.878862,6,0.25,0.45,0.22,0,0,0.483719,0.875223],["arch","gold",1.122949,7.209203,6,0.25,0.45,0.22,0,0,0.578671,0.815561],["arch","gold",0.380679,7.378622,6,0.25,0.45,0.22,0,0,0.666347,0.745642],["crossing","ruby",-3,3.15,0,0.5,0.15,0.76,0,0,0,1],["crossing","blue",-2,3.433333,0,0.5,0.15,0.76,0,0,0,1],["crossing","jade",-1,3.716667,0,0.5,0.15,0.76,0,0,0,1],["crossing","gold",0,4,0,0.5,0.15,0.76,0,0,0,1],["crossing","jade",1,4.283333,0,0.5,0.15,0.76,0,0,0,1],["crossing","blue",2,4.566667,0,0.5,0.15,0.76,0,0,0,1],["crossing","ruby",3,4.85,0,0.5,0.15,0.76,0,0,0,1],["light","gold",-3.31,4.494975,-5.505025,0.065,0.065,0.76,0.382683,0,0,0.92388],["light","gold",-3.31,3.505025,-5.505025,0.065,0.065,0.76,0.92388,0,0,0.382683],["light","gold",-3.31,3.505025,-6.494975,0.065,0.065,0.76,0.92388,0,0,-0.382683],["light","gold",-3.31,4.494975,-6.494975,0.065,0.065,0.76,0.382683,0,0,-0.92388],["light","gold",-3.31,4.494975,6.494975,0.065,0.065,0.76,0.382683,0,0,0.92388],["light","gold",-3.31,3.505025,6.494975,0.065,0.065,0.76,0.92388,0,0,0.382683],["light","gold",-3.31,3.505025,5.505025,0.065,0.065,0.76,0.92388,0,0,-0.382683],["light","gold",-3.31,4.494975,5.505025,0.065,0.065,0.76,0.382683,0,0,-0.92388],["light","gold",3.31,4.494975,-5.505025,0.065,0.065,0.76,0.382683,0,0,0.92388],["light","gold",3.31,3.505025,-5.505025,0.065,0.065,0.76,0.92388,0,0,0.382683],["light","gold",3.31,3.505025,-6.494975,0.065,0.065,0.76,0.92388,0,0,-0.382683],["light","gold",3.31,4.494975,-6.494975,0.065,0.065,0.76,0.382683,0,0,-0.92388],["light","gold",3.31,4.494975,6.494975,0.065,0.065,0.76,0.382683,0,0,0.92388],["light","gold",3.31,3.505025,6.494975,0.065,0.065,0.76,0.92388,0,0,0.382683],["light","gold",3.31,3.505025,5.505025,0.065,0.065,0.76,0.92388,0,0,-0.382683],["light","gold",3.31,4.494975,5.505025,0.065,0.065,0.76,0.382683,0,0,-0.92388]];
- const palette={"stone":"#38445f","gold":"#c89c56","ruby":"#b83b75","blue":"#307ec4","jade":"#289b91","spire":"#66d9e1"};
- const group=new THREE.Group();
- group.name='Rose Arcade';
- group.position.x=23.5;
- group.rotation.y=Math.PI/2;
- group.scale.set(.85,.86,.82);
- parent.add(group);
- const box=new THREE.BoxGeometry(2,2,2);
- const batches=new Map();
- function put(key,position,scale,rotation){
-   const matrix=new THREE.Matrix4().compose(new THREE.Vector3(...position),new THREE.Quaternion(...rotation),new THREE.Vector3(...scale));
-   if(!batches.has(key))batches.set(key,[]);
-   batches.get(key).push(matrix);
- }
- function solid(position,scale,material){
-   const mesh=new THREE.Mesh(box,material);
-   mesh.position.set(...position);mesh.scale.set(...scale);
-   mesh.userData.mskCollider=true;
-   group.add(mesh);
- }
- const stone=new THREE.MeshStandardMaterial({color:palette.stone,roughness:.42});
- solid([0,8,0],[4,.12,8],stone);
- for(const side of [-1,1])solid([side*4,4,0],[.25,4,8],stone);
- for(const [kind,key,x,y,z,w,h,d,...q] of tiles){
-   if(kind==='wall')continue;
-   if(['step','inverted','crossing'].includes(kind)){
-     solid([x,y,z],[w,h,d],stone);
-     put(kind==='crossing'?key:'gold',[x,y,z],[w+.004,h+.004,d+.004],q);
-     continue;
-   }
-   if(kind==='panel'){
-     const level=y===0?.012:7.868;
-     put(key,[x,level,z],[w,.01,d],q);
-     put('gold',[x,level,z],[.052,.016,1.14],[0,.38268343,0,.92387953]);
-     put('gold',[x,level,z],[.052,.016,1.14],[0,-.38268343,0,.92387953]);
-   }else put(key,[x,y,z],[w,h,d],q);
- }
- for(const [key,matrices] of batches){
-   const trim=key==='gold',color=palette[key];
-   const mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:trim?.13:.52,roughness:trim?.32:.13,metalness:trim?.68:.12});
-   const mesh=new THREE.InstancedMesh(box,mat,matrices.length);
-   matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
-   mesh.userData.mskNoCollision=true;
-   group.add(mesh);
- }
- return group;
 }

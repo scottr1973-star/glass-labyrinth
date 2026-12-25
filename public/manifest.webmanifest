@@ -4,20 +4,13 @@
   "description": "A magical 3D open-world puzzle and exploration adventure by Moonskai Labs.",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "any",
   "background_color": "#120d26",
   "theme_color": "#140f2d",
-  "categories": ["games", "entertainment"],
   "icons": [
     {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icons/icon-512.png",
+      "src": "./assets/items/icons/gl_item_solar_prism_key.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

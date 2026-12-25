@@ -1,7 +1,7 @@
 {
   "name": "moonskai-game-engine-suite",
-  "version": "1.0.0",
+  "version": "0.4.0",
   "type": "module",
   "main": "./index.mjs",
-  "description": "Moonskai Game Engine & Studio v1.0 — Complete 100% Moonskai-native browser 3D game engine and visual editor (Scene Tree, Prefab Spawner, Moonskai Surface Lab PBR editor, Play/Edit mode, .mskscene save, .GLB import/export, Signals, ECS, Triggers, Quests, VFX, Cinemachine Director, Gobo/Probes, Gravity-Walk, and MCE V5 Character Runtime)."
+  "description": "Moonskai Game Engine Suite v0.4 — Full browser-first 3D game engine with Visual Level Editor (F3 TransformControls), Cinemachine Camera Director, GPU Particle VFX, Quest Graph, Adaptive Quality Scaler, Godot Signals, Unity Prefabs/ECS, Blender EEVEE Gobo/Probes, and F2 Studio Inspector."
 }

@@ -31,9 +31,9 @@ export function createPbrMaterialLibrary(renderer) {
     emissiveIntensity = 0.0,
     envMapIntensity = 1.15
   } = {}) {
-    const map = loadTex(`${import.meta.env.BASE_URL}assets/textures/${baseName}_albedo.jpg`, true, repeatX, repeatY);
-    const normalMap = loadTex(`${import.meta.env.BASE_URL}assets/textures/${baseName}_normal.jpg`, false, repeatX, repeatY);
-    const ormMap = loadTex(`${import.meta.env.BASE_URL}assets/textures/${baseName}_orm.jpg`, false, repeatX, repeatY);
+    const map = loadTex(`./assets/textures/${baseName}_albedo.jpg`, true, repeatX, repeatY);
+    const normalMap = loadTex(`./assets/textures/${baseName}_normal.jpg`, false, repeatX, repeatY);
+    const ormMap = loadTex(`./assets/textures/${baseName}_orm.jpg`, false, repeatX, repeatY);
 
     const cfg = {
       map,

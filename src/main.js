@@ -10,16 +10,23 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-import { createStudioEngine, createCharacterEngine, createSignalBus, createEcsWorld, createGoboSpotlight, createReflectionProbe, createTriggerEngine, createCameraDirector, createVfxEngine, createQuestEngine, createQualityScaler } from '@engine/index.mjs';
+import { createStudioEngine, createCharacterEngine, createSignalBus, createEcsWorld, createGoboSpotlight, createReflectionProbe, createStudioInspector, createLevelEditor, createCameraDirector, createVfxEngine, createQuestEngine, createQualityScaler } from '@engine/index.mjs';
 import { NPC_CAST } from './data/castRegistry.js';
 import { AudioManager } from './audio/AudioManager.js';
 import { createPbrMaterialLibrary } from './world/pbrMaterials.js';
 import { buildGlassLabyrinthWorld, WING_SPAWNS } from './levels/buildWorld.js';
+import { createWorldStreamer } from './world/WorldStreamer.js';
+import { installSpiralDimension } from './world/SpiralDimension.js';
+import { installGrandkidsUpgrade } from './gameplay/GrandkidsUpgrade.js';
+import { createMirrorController } from './gameplay/MirrorController.js';
+import { installInvertedKingdom } from './world/InvertedKingdom.js';
+import { installReleasePolish } from './gameplay/ReleasePolish.js';
 import { GlimController } from './gameplay/GlimController.js';
 
 const SAVE_KEY = 'moonskai_glass_labyrinth_v02_save';
@@ -114,7 +121,7 @@ async function boot() {
   studio.applyPreset(state.preset);
 
   // Moonskai Engine v0.4 — Quality Scaler, Camera Director, GPU VFX, Quests
-
+  const quality = createQualityScaler(renderer, bloomPass);
   const director = createCameraDirector(THREE, camera);
   const vfx = createVfxEngine(THREE, scene);
 
@@ -126,7 +133,7 @@ async function boot() {
 
   // Moonskai Engine v0.3 — Blender EEVEE-style Stained-Glass Caustic Gobo SpotLight
   const atriumGobo = createGoboSpotlight(THREE, {
-    textureUrl: `${import.meta.env.BASE_URL}assets/textures/gobo_stained_glass_caustic.jpg`,
+    textureUrl: './assets/textures/gobo_stained_glass_caustic.jpg',
     position: [0, 17.5, 0],
     target: [0, 0, 0],
     intensity: 175,
@@ -150,7 +157,6 @@ async function boot() {
   );
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
-  const quality = createQualityScaler(renderer, bloomPass);
 
   // Atmospheric floating prism dust motes
   const moteGeo = new THREE.BufferGeometry();
@@ -189,7 +195,7 @@ async function boot() {
 
   // Load Glim + Pip
   setLoadingProgress(0.52, 'Spawning Glim & Pip (MCE V5 LOD0)…');
-  const player = new GlimController(scene, camera, charEngine, audio, world);
+  const player = new GlimController(scene, camera, charEngine, audio);
   await player.init();
   player.setAura(state.aura);
 
@@ -199,15 +205,10 @@ async function boot() {
     const spec = NPC_CAST[i];
     setLoadingProgress(0.55 + (i / NPC_CAST.length) * 0.43, `Awakening ${spec.name} (${i + 1}/${NPC_CAST.length})…`);
     try {
-      const options={position:spec.position,scale:spec.scale};
-      let rec;
-      try {
-        rec=await charEngine.spawn(spec.id,spec.glb,options);
-      } catch(error) {
-        if(!spec.fallbackGlb)throw error;
-        console.warn('High-detail model unavailable',spec.name,error);
-        rec=await charEngine.spawn(spec.id,spec.fallbackGlb,options);
-      }
+      const rec = await charEngine.spawn(spec.id, spec.glb, {
+        position: spec.position,
+        scale: spec.scale
+      });
       rec.root.rotation.y = spec.rotationY || 0;
       scene.add(rec.root);
       npcInstances.push({ spec, rec, basePos: new THREE.Vector3(...spec.position) });
@@ -221,6 +222,17 @@ async function boot() {
   world.shards.forEach((s) => ecs.instantiate('shard', { name: s.id, id: s.id }));
   reflectionProbe.bake(renderer, scene, [player.root]);
 
+  // Moonskai Engine v0.3 — Live F2 Studio Inspector (Babylon/Unity style)
+  const inspector = createStudioInspector({
+    renderer,
+    scene,
+    bloomPass,
+    goboLight: atriumGobo.light,
+    reflectionProbe,
+    ecs
+  });
+  const btnStudio = document.getElementById('btn-studio');
+  if (btnStudio) btnStudio.onclick = () => inspector.toggle();
   // Moonskai Engine v0.4 — 5-Quest Adventure Graph
   const quests = createQuestEngine(signals);
   quests.register({ id: 'q_shards', title: 'Gather Radiant Shards', description: 'Collect 5 Radiant Shards across the wings', target: 5, progress: Math.min(5, state.shards.size) });
@@ -246,18 +258,17 @@ async function boot() {
     showToast(`✦ Quest Completed: ${q.title}!`, 3800);
   });
 
-  // Moonskai Engine v1.0 — Logic Trigger Volumes (wing arrival chimes)
-  const triggers = createTriggerEngine(signals);
-  Object.entries(WING_SPAWNS).forEach(([key, sp]) => {
-    if (key === 'atrium') return;
-    triggers.addSphere({
-      id: `wing_${key}`,
-      position: sp.pos,
-      radius: 6.0,
-      onEnter: () => showToast(`✦ Entered ${sp.name}`, 2400)
-    });
+  // Moonskai Engine v0.4 — Visual Level Editor (F3 TransformControls)
+  const levelEditor = createLevelEditor(THREE, TransformControls, {
+    camera,
+    renderer,
+    scene,
+    editableRoots: [world.worldGroup, ...npcInstances.map((n) => n.rec.root)],
+    onToggle: (on) => showToast(on ? '✎ Visual Level Editor Active — Click any prop/NPC (G/R/S)' : 'Returned to Play Mode')
   });
 
+  const btnEdit = document.getElementById('btn-edit');
+  if (btnEdit) btnEdit.onclick = () => levelEditor.toggle();
 
   const questPanel = document.getElementById('quest-panel');
   const toggleQuests = () => questPanel.classList.toggle('hud-hidden');
@@ -295,62 +306,17 @@ async function boot() {
   const dRole = document.getElementById('dialogue-role');
   const dText = document.getElementById('dialogue-text');
 
-  const friends = npcInstances.filter(n => n.spec.glb.includes('/grandkids/'));
-  const kylie = friends.find(n => n.spec.id === 'kylie_kangaroo');
-  const hintButton = document.getElementById('dialogue-hint');
-  const powerNames = {superJump:'Super Jump',prismDash:'Prism Dash',featherfall:'Featherfall'};
-  if (kylie) {
-    const visit = document.createElement('button');
-    visit.className = 'icon-btn';
-    visit.textContent = 'Meet Kylie';
-    visit.onclick = () => {
-      toggleWingModal(false);
-      closeDialogue();
-      audio.unlock();
-      player.teleport(kylie.basePos.clone().add(new THREE.Vector3(0,0,2.3)), Math.PI);
-      player.camPitch = -.22;
-      openDialogue(kylie);
-    };
-    document.querySelector('#rose-menu nav')?.prepend(visit);
-  }
-  function updateFriends(dt, pos) {
-    for (const npc of friends) {
-      const {rec,basePos,spec} = npc;
-      const dx=pos.x-basePos.x,dz=pos.z-basePos.z;
-      const near=dx*dx+dz*dz<25 && Math.abs(pos.y-basePos.y)<3;
-      const goal=near && dx*dx+dz*dz>.01 ? Math.atan2(dx,dz) : spec.rotationY || 0;
-      const diff=goal-rec.root.rotation.y;
-      rec.root.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-6*dt));
-      if (state.activeDialogue!==npc) continue;
-      npc.waveTime=Math.max(0,npc.waveTime-dt);
-      const speaking=audio.activeSpeakerRecord===rec && audio.activeVoice;
-      const clip=npc.waveTime>0?'Wave':speaking && rec.actions.Talk?'Talk':'Idle';
-      if (npc.pose!==clip) {rec.play(clip,.16);npc.pose=clip}
-    }
-  }
-
   function openDialogue(npc, lineType = 'greeting') {
     state.activeDialogue = npc;
-    state.dialogueStep = lineType === 'hint' ? 1 :
-      Math.max(0, ['greeting', 'banter', 'discovery'].indexOf(lineType));
+    state.dialogueStep = lineType === 'greeting' ? 0 : 1;
     dSpeaker.textContent = npc.spec.name;
     dRole.textContent = npc.spec.role;
     dText.textContent = npc.spec.lines[lineType] || npc.spec.lines.greeting;
     dialogueBox.classList.remove('hud-hidden');
 
-    hintButton.textContent=powerNames[npc.spec.power] || 'Ask for Hint';
-    if (friends.includes(npc)) {
-      npc.pose=null;
-      npc.waveTime=lineType==='greeting' && npc.rec.actions.Wave
-        ? Math.min(1,npc.rec.actions.Wave.getClip().duration) : 0;
-    } else if (npc.rec.actions.Wave) npc.rec.play('Wave', 0.2);
+    if (npc.rec.actions.Wave) npc.rec.play('Wave', 0.2);
     else if (npc.rec.actions.Talk) npc.rec.play('Talk', 0.2);
     audio.playVoice(npc.spec.voices[lineType] || npc.spec.voices.greeting, npc.rec);
-
-    if (npc.spec.power && lineType === 'hint') {
-      player.powers.activate(npc.spec.power);
-      showToast((powerNames[npc.spec.power] || 'Movement power')+' activated!');
-    }
   }
 
   function closeDialogue() {
@@ -395,25 +361,17 @@ async function boot() {
 
     const it = nearest.target;
     if (it.type === 'lens') {
+      if (typeof mirrorController !== 'undefined' && mirrorController.engage(it)) return;
       const puz = world.puzzles.prismPuzzle;
-      if (puz.solved) {
-          showToast('The Prism Gallery is already complete!');
-          return;
-        }
-
-        const aligned = it.optical.rotate();
-        puz.aligned[it.index] = aligned;
-        const color = aligned ? 0x45f5ff : 0xff6b8b;
-        it.statusRing.material.color.setHex(color);
-        it.statusRing.material.emissive.setHex(color);
-        audio.playSfx('beam', .6);
-
-        const count = puz.aligned.filter(Boolean).length;
-        showToast(aligned
-          ? `Reflector aligned! (${count}/3)`
-          : 'Rotate the reflector toward the crystal receiver.');
-
-        vfx.emitBurst(it.position, { color: 0xffe48a, count: 32 });
+      it.lensObj.rotation.y += Math.PI / 3;
+      puz.aligned[it.index] = true;
+      it.beam.visible = true;
+      it.statusRing.material.color.setHex(0x45f5ff);
+      it.statusRing.material.emissive.setHex(0x45f5ff);
+      audio.playSfx('beam', 0.6);
+      const count = puz.aligned.filter(Boolean).length;
+      showToast(`Sunbeam Lens #${it.index + 1} locked onto Crystal Receiver! (${count}/3)`);
+      vfx.emitBurst(it.position, { color: 0xffe48a, count: 32 });
       if (count === 3 && !puz.solved) {
         puz.solved = true;
         quests.complete('q_prism');
@@ -427,10 +385,7 @@ async function boot() {
       }
     } else if (it.type === 'gravityPad') {
       const puz = world.puzzles.gravityPuzzle;
-      if (!player.setGravityMode(it.mode)) {
-          showToast('Move closer to the gravity seal.');
-          return;
-        }
+      player.setGravityMode(it.mode);
       puz.activated[it.index] = true;
       it.padMesh.material.emissive.setHex(0x45f5ff);
       const count = puz.activated.filter(Boolean).length;
@@ -569,12 +524,7 @@ async function boot() {
 
   const touchInteract = document.getElementById('touch-interact');
   if (touchInteract) {
-    touchInteract.addEventListener('click', () => {
-        if (state.activeDialogue)
-          document.getElementById('dialogue-next').click();
-        else
-          handleInteract(currentNearest);
-      });
+    touchInteract.addEventListener('touchstart', () => handleInteract(currentNearest), { passive: true });
   }
 
   window.addEventListener('resize', () => {
@@ -587,7 +537,48 @@ async function boot() {
   // =========================================================================
   // MAIN ANIMATION LOOP
   // =========================================================================
-  const clock = new THREE.Clock();
+  // GL-D08: Moonskai World Streaming + Secret Tie-Dye Spiral + Spiral Dimension
+  const worldStreamer = createWorldStreamer(THREE, {
+    scene,
+    surfaceField: world.surfaceField,
+    getPlayerPos: () => player.root.position,
+    setPlayerPos: (v) => {
+      player.root.position.copy(v);
+      if (player.velocity) player.velocity.set(0, 0, 0);
+    },
+    onRegionChanged: (_id, label) => {
+      const b = document.getElementById('hud-wing-name');
+      if (b) b.textContent = label;
+    }
+  });
+  const spiralDim = installSpiralDimension({
+    scene,
+    camera,
+    world,
+    streamer: worldStreamer,
+    audio,
+    vfx,
+    showToast,
+    setPlayerPos: (v) => player.root.position.copy(v)
+  });
+
+    // GL-D09 Adventure Expansion: All 6 Grandkids R06+ Upgrade, Continuous Mirror Aim, Inverted Kingdom & Gravity-Flip Jump
+  const grandkidsUpgrade = installGrandkidsUpgrade({
+    THREE, scene, friends, player, audio, state, openDialogue, closeDialogue, toggleWingModal
+  });
+  const mirrorController = createMirrorController({
+    THREE, world, audio, vfx, quests, director, showToast, unlockPrismKey
+  });
+  const invertedKingdom = installInvertedKingdom({
+    THREE, scene, world, streamer: worldStreamer, player, audio, vfx, showToast, toggleWingModal, closeDialogue
+  });
+
+    // GL-D10 Release Polish: 3rd-person framing, mobile dual-joystick & Flip button, fullscreen, prismatic stardust
+  const releasePolish = installReleasePolish({
+    THREE, scene, renderer, player, invertedKingdom, audio, toggleWingModal, closeDialogue
+  });
+
+    const clock = new THREE.Clock();
   const promptEl = document.getElementById('interact-prompt');
   const promptText = document.getElementById('interact-text');
   const wingBanner = document.getElementById('hud-wing-name');
@@ -597,15 +588,17 @@ async function boot() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
 
-    const directorOwnsCam = director.update(dt);
-    if (!directorOwnsCam) {
-      player.update(dt, elapsed, world, state.modalOpen || Boolean(state.activeDialogue));
+    const tunnelOwnsCam = spiralDim.update(dt, elapsed, player.root.position, player);
+    grandkidsUpgrade.update(dt, elapsed, camera.position, player.root.position);
+    mirrorController.update(dt, player.root.position);
+    invertedKingdom.update(dt, elapsed, player.root.position);
+    releasePolish.update(dt, elapsed, player.root.position);
+    const directorOwnsCam = tunnelOwnsCam || director.update(dt);
+    if (!directorOwnsCam && !levelEditor.isDragging) {
+      player.update(dt, elapsed, world, state.modalOpen || levelEditor.isActive);
     }
     vfx.update(dt);
-    triggers.update(player.root.position);
-    updateFriends(dt,player.root.position);
     charEngine.update(dt);
-    if(kylie)kylie.rec.attend(camera.position.distanceToSquared(kylie.basePos)<64?camera.position:null,dt);
     audio.updateLipSync();
 
     // Animate astrolabes, floating crystals, lanterns, and butterflies
@@ -626,50 +619,7 @@ async function boot() {
     motes.rotation.y = elapsed * 0.015;
 
     const pPos = player.root.position;
-
-    for (const garden of world.ambientGardens) {
-      garden.root.visible =
-        pPos.distanceToSquared(garden.root.position) < 40 * 40;
-      if (garden.root.visible) garden.update(elapsed);
-    }
-
-    const powerNames = {
-      superJump: 'Super Jump',
-      prismDash: 'Prism Dash',
-      featherfall: 'Featherfall'
-    };
-
-    for (const pickup of world.powerUps) {
-      pickup.obj.rotation.y += dt * 1.8;
-      pickup.obj.position.y =
-        pickup.baseY + Math.sin(elapsed * 2.5) * .15;
-
-      const distance = pPos.distanceTo(pickup.obj.position);
-
-      if (!pickup.obj.visible &&
-          elapsed >= pickup.readyAt && distance > 3) {
-        pickup.obj.visible = true;
-      }
-
-      if (pickup.obj.visible && distance < 1.45) {
-        player.powers.activate(pickup.id);
-        pickup.obj.visible = false;
-        pickup.readyAt = elapsed + 25;
-        showToast(powerNames[pickup.id] + ' activated!');
-        audio.playSfx('shard', .5);
-      }
-    }
-
-    const powerHUD = document.getElementById('power-status');
-    const powerText = player.powers.resolve().powers.map(
-      p => powerNames[p.id] + ' ' + Math.ceil(p.remaining) + 's'
-    ).join(' • ');
-
-    if (powerHUD.textContent !== powerText) {
-      powerHUD.textContent = powerText;
-      powerHUD.hidden = !powerText;
-    }
-    wingBanner.textContent = world.getWingName(pPos.x, pPos.z, pPos.y);
+    wingBanner.textContent = world.getWingName(pPos.x, pPos.z);
 
     // Collect Radiant Shards
     for (const s of world.shards) {
@@ -737,16 +687,11 @@ async function boot() {
     // Gently sway the Stained-Glass Rainbow Caustic Gobo across the Grand Atrium
     atriumGobo.target.position.x = Math.sin(elapsed * 0.25) * 3.2;
     atriumGobo.target.position.z = Math.cos(elapsed * 0.25) * 3.2;
+    inspector.tick();
     composer.render();
   }
 
   animate();
 }
 
-boot().catch((error) => {
-  console.error('Glass Labyrinth startup failed:', error);
-  setLoadingProgress(
-    0,
-    'The adventure could not load. Please refresh to try again.'
-  );
-});
+boot();

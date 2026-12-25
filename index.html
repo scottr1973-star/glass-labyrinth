@@ -3,1115 +3,145 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#050914" />
-  <title>The Glass Labyrinth — Moonskai v1.16 Escher Cathedral</title>
   <link rel="icon" href="./favicon.ico" />
-  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
-  <link rel="manifest" href="./manifest.json" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #050914; color: #fef3c7; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; user-select: none; }
-    #gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; transition: filter 0.25s ease; }
-    #gameCanvas.grade-cinema { filter: contrast(1.07) saturate(1.12) brightness(1.03); }
-    #gameCanvas.grade-mobile { filter: contrast(1.03) saturate(1.05); }
-    #gameCanvas.grade-reference { filter: none; }
-    #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(ellipse at center, transparent 58%, rgba(5,8,18,0.45) 100%); }
-
-    .glass {
-      background: linear-gradient(180deg, rgba(14, 15, 24, 0.80) 0%, rgba(8, 9, 16, 0.90) 100%);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      border: 1px solid rgba(245, 190, 90, 0.38);
-      box-shadow: 0 8px 28px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,240,196,0.14);
-    }
-    .btn {
-      background: rgba(20, 20, 30, 0.84); border: 1px solid rgba(245, 190, 90, 0.42);
-      color: #fef3c7; border-radius: 11px; padding: 7px 11px; font-size: 12px; font-weight: 700;
-      cursor: pointer; transition: transform 0.1s, background 0.15s, border-color 0.15s;
-    }
-    .btn:hover { background: rgba(45, 36, 24, 0.94); border-color: rgba(251, 191, 36, 0.85); }
-    .btn:active { transform: scale(0.95); }
-    .btn-gold { background: linear-gradient(180deg, #fbbf24, #d97706); color: #1c1208; border-color: #fde68a; }
-    .btn-cyan { background: linear-gradient(180deg, #38bdf8, #0284c7); color: #061420; border-color: #bae6fd; }
-
-    /* Top HUD */
-    #topHud { position: fixed; top: 10px; left: 12px; right: 12px; z-index: 20; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; flex-wrap: wrap; }
-    #topHud > * { pointer-events: auto; }
-    .hud-pill { border-radius: 14px; padding: 7px 12px; display: flex; align-items: center; gap: 10px; }
-    .wing-title { font-size: 13px; font-weight: 800; color: #fcd34d; line-height: 1.15; }
-    .wing-sub { font-size: 11px; color: #cbd5e1; }
-    .stat-chip { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800; color: #7dd3fc; padding-left: 10px; border-left: 1px solid rgba(245,190,90,0.28); }
-    .action-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-
-    /* Telemetry Strip */
-    #telemetryPanel { position: fixed; top: 64px; left: 12px; z-index: 21; border-radius: 12px; padding: 8px 12px; font-family: ui-monospace, monospace; font-size: 11px; color: #bae6fd; max-width: 340px; line-height: 1.45; display: none; }
-    #telemetryPanel.open { display: block; }
-
-    /* Interaction & Dialogue Banners */
-    #interactPrompt { position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 25; border-radius: 16px; padding: 8px 16px; text-align: center; display: none; border-color: rgba(251,191,36,0.85); }
-    #interactPrompt.show { display: flex; align-items: center; gap: 10px; }
-    #dialogueCard { position: fixed; top: 118px; left: 50%; transform: translateX(-50%); z-index: 26; border-radius: 16px; padding: 11px 16px; max-width: 520px; width: 92vw; display: none; border-color: rgba(56,189,248,0.8); }
-    #dialogueCard.show { display: block; }
-    #dlgSpeaker { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #7dd3fc; }
-    #dlgText { font-size: 13px; color: #fef3c7; line-height: 1.4; margin-top: 4px; }
-
-    /* Reticle */
-    #reticle { position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%); z-index: 15; pointer-events: none; width: 20px; height: 20px; border-radius: 999px; border: 1px solid rgba(254,243,199,0.7); display: none; align-items: center; justify-content: center; }
-    #reticle::after { content: ''; width: 4px; height: 4px; border-radius: 999px; background: #fcd34d; }
-
-    /* Bottom Dual Analog Joysticks & Action Arc */
-    #bottomHud { position: fixed; bottom: 18px; left: 16px; right: 16px; z-index: 20; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
-    #bottomHud > * { pointer-events: auto; }
-    .joy-base { position: relative; width: 116px; height: 116px; border-radius: 9999px; background: radial-gradient(circle at 50% 45%, rgba(251,191,36,0.12), rgba(8,10,18,0.68) 72%); border: 2px solid rgba(245,185,82,0.48); box-shadow: 0 10px 26px rgba(0,0,0,0.55); touch-action: none; }
-    .joy-ring { position: absolute; inset: 14px; border-radius: 9999px; border: 1px dashed rgba(251,191,36,0.3); pointer-events: none; }
-    .joy-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 9999px; background: radial-gradient(circle at 35% 30%, #fde68a, #d97706 60%, #78350f); border: 2px solid rgba(255,251,235,0.8); pointer-events: none; will-change: transform; }
-    .joy-knob.look { background: radial-gradient(circle at 35% 30%, #bae6fd, #0284c7 60%, #0c4a6e); }
-    .joy-lbl { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(254,243,199,0.75); pointer-events: none; }
-    .thumb-col { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
-    .thumb-btn { width: 44px; height: 44px; border-radius: 9999px; display: flex; align-items: center; justify-content: center; font-size: 15px; padding: 0; }
-
-    /* Center Compact Quest Bar */
-    #questBar { border-radius: 14px; padding: 8px 14px; text-align: center; max-width: 420px; margin: 0 10px 4px; }
-    #questTitle { font-size: 11px; font-weight: 800; color: #fcd34d; text-transform: uppercase; letter-spacing: 0.08em; }
-    #questDesc { font-size: 12px; color: #e2e8f0; margin-top: 2px; }
-
-    /* Fast-Travel Compass Modal */
-    #mapModal { position: fixed; inset: 0; z-index: 40; background: rgba(4,6,14,0.78); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; }
-    #mapModal.open { display: flex; }
-    #mapCard { border-radius: 20px; padding: 20px; max-width: 480px; width: 100%; }
-    .wing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .wing-btn { text-align: left; padding: 10px 12px; border-radius: 12px; }
-
-    /* Splash Loader */
-    #splash { position: fixed; inset: 0; z-index: 50; background: radial-gradient(circle at 50% 35%, #162244 0%, #050914 75%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; gap: 14px; }
-    #splash h1 { font-size: clamp(26px, 5vw, 44px); font-weight: 900; letter-spacing: 0.06em; background: linear-gradient(90deg, #fde68a, #7dd3fc, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    #splash p { max-width: 540px; color: #cbd5e1; font-size: 14px; line-height: 1.5; }
-    #loadBarWrap { width: min(360px, 80vw); height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
-    #loadBar { width: 8%; height: 100%; background: linear-gradient(90deg, #fbbf24, #38bdf8); transition: width 0.2s; }
-    #enterBtn { display: none; padding: 12px 28px; font-size: 15px; border-radius: 14px; }
-
-    @media (max-width: 680px) {
-      .joy-base { width: 98px; height: 98px; }
-      .joy-knob { width: 40px; height: 40px; margin: -20px 0 0 -20px; }
-      #questBar { display: none; }
-    }
-  </style>
+  <title>Glass Labyrinth — Moonskai Game Engine v0.2</title>
+  <link rel="stylesheet" href="/src/styles/hud.css" />
+  <link rel="stylesheet" href="/src/styles/releasePolish.css" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#140f2d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 <body>
-  <canvas id="gameCanvas" class="grade-cinema"></canvas>
-  <div id="vignette"></div>
-  <div id="reticle"></div>
+  <canvas id="gl-canvas"></canvas>
 
-  <!-- Splash Loader -->
-  <div id="splash">
-    <div style="font-size:11px;font-weight:800;letter-spacing:0.22em;color:#7dd3fc;text-transform:uppercase;">Moonskai Game Machine v1.16-r04 · 6-Wing Escher Cathedral</div>
-    <h1>THE GLASS LABYRINTH</h1>
-    <p>Walk across impossible Escher staircases, climb glass walls &amp; ceilings with real surface gravity, bounce volumetric sunbeams through prism mirrors, ring acoustic geode chimes, and explore the real starlit Polaris sky with clean sculpted R08–R10 characters.</p>
-    <div id="loadBarWrap"><div id="loadBar"></div></div>
-    <div id="loadStatus" style="font-size:12px;color:#fcd34d;font-family:monospace;">Booting 15 Moonskai v1.16-r04 native modules...</div>
-    <button id="enterBtn" class="btn btn-gold">✨ Enter The Glass Labyrinth</button>
-  </div>
-
-  <!-- Top Pro HUD -->
-  <div id="topHud">
-    <div class="glass hud-pill">
-      <div>
-        <div id="wingName" class="wing-title">Grand Atrium Hub</div>
-        <div id="wingSub" class="wing-sub">Collect 3 Solar Prism Keys · Walk Escher Walls &amp; Ceilings</div>
-      </div>
-      <div id="compassHud" class="stat-chip">N 0°</div>
-      <div id="keysHud" class="stat-chip" style="color:#fcd34d;">🔑 0/3</div>
-      <div id="shardsHud" class="stat-chip" style="color:#a78bfa;">💎 0</div>
-    </div>
-
-    <div class="action-row">
-      <button id="mapBtn" class="btn btn-cyan" title="Fast-Travel Compass (M)">🧭 Wings (M)</button>
-      <button id="moodBtn" class="btn" title="Cycle Sky Mood (1/2/3)">🌌 Starlit</button>
-      <button id="camBtn" class="btn" title="1st / 3rd Person (V)">👁️ 3rd (V)</button>
-      <button id="charBtn" class="btn btn-gold" title="Swap Explorer (C)">✨ Glim (C)</button>
-      <button id="floorBtn" class="btn" title="Restore Floor Gravity (R)" style="display:none;border-color:#c084fc;color:#e9d5ff;">⬇ Floor (R)</button>
-      <button id="telBtn" class="btn" title="Moonskai v1.16 Live Telemetry">⚙ Engine</button>
-      <button id="fsBtn" class="btn" title="Fullscreen (F)">⛶</button>
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="glass-overlay">
+    <div class="loading-card">
+      <div class="badge">MOONSKAI GAME ENGINE v0.2</div>
+      <h1>GLASS LABYRINTH</h1>
+      <p id="loading-status">Awakening the Grand Atrium &amp; loading 19 V5 characters…</p>
+      <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
+      <div class="loading-sub">PBR Architectural Textures • MCE V5 Rigged Cast • 3D Spatial Audio</div>
     </div>
   </div>
 
-  <!-- Live Moonskai v1.16 Telemetry Panel -->
-  <div id="telemetryPanel" class="glass"></div>
+  <!-- Top HUD Bar -->
+  <header id="hud-top" class="hud-hidden">
+    <div class="hud-group">
+      <div class="stat-pill" title="Radiant Shards Collected">
+        <img src="./assets/items/icons/gl_item_radiant_shard_crystal.png" alt="Shard" />
+        <span id="hud-shards">0</span><small>/24</small>
+      </div>
+      <div class="stat-pill key-pill" title="Solar Prism Keys Unlocked">
+        <img src="./assets/items/icons/gl_item_solar_prism_key.png" alt="Prism Key" />
+        <span id="hud-keys">0</span><small>/3</small>
+      </div>
+      <div class="stat-pill" title="Kaleidoscope Butterflies Discovered">
+        <img src="./assets/items/icons/gl_item_kaleidoscope_butterfly.png" alt="Butterfly" />
+        <span id="hud-butterflies">0</span><small>/6</small>
+      </div>
+    </div>
 
-  <!-- Proximity Interaction Prompt -->
-  <div id="interactPrompt" class="glass">
-    <span id="interactText" style="font-size:12px;font-weight:700;color:#fde68a;"></span>
-    <button id="interactActBtn" class="btn btn-gold" style="padding:5px 10px;font-size:11px;">Interact (E)</button>
+    <div class="wing-banner">
+      <div id="hud-wing-name">Grand Atrium Hub</div>
+      <div id="hud-objective">Explore the wings &amp; restore the 3 Solar Prism Keys</div>
+    </div>
+
+    <div class="hud-group">
+      <button class="icon-btn" id="btn-preset" title="Cycle Lighting Atmosphere (1/2/3)">☀ Sunlit</button>
+      <button class="icon-btn" id="btn-map" title="Wing Fast-Travel (M)">✦ Wings</button>
+      <button class="icon-btn" id="btn-quests" title="Quest Journal (J)">✦ Quests</button>
+      <button class="icon-btn" id="btn-edit" title="Visual Level Editor (F3)">✎ Edit</button>
+      <button class="icon-btn" id="btn-studio" title="Moonskai Studio Inspector (F2)">⚙ Studio</button>
+      <button class="icon-btn" id="btn-quality" title="Cycle Graphics Quality">⚡ High</button>
+      <button class="icon-btn" id="btn-audio" title="Toggle Audio">🔊</button>
+    </div>
+  </header>
+
+  <!-- Quest Journal Panel (Moonskai v0.4 Quest Engine) -->
+  <aside id="quest-panel" class="hud-hidden">
+    <div class="quest-head"><strong>✦ Labyrinth Quests</strong><button id="quest-close" class="mini-close">✕</button></div>
+    <ul id="quest-list"></ul>
+  </aside>
+
+  <!-- Gravity Indicator -->
+  <div id="gravity-badge" class="hud-hidden">
+    <img src="./assets/items/icons/gl_item_gravity_flip_charm.png" alt="Gravity" />
+    <span id="gravity-label">Floor Gravity</span>
   </div>
 
-  <!-- NPC Interactive Object Explainer Card -->
-  <div id="dialogueCard" class="glass">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
-      <div>
-        <div id="dlgSpeaker">Lyra · Grand Atrium Guide</div>
-        <div id="dlgText"></div>
-      </div>
-      <button id="closeDlgBtn" class="btn" style="padding:3px 8px;font-size:11px;">✕</button>
+  <!-- Interactive Prompt -->
+  <div id="interact-prompt" class="hud-hidden">
+    <span class="keycap">E</span>
+    <span id="interact-text">Talk to Lyra</span>
+  </div>
+
+  <!-- Character Dialogue Box -->
+  <div id="dialogue-box" class="hud-hidden">
+    <div class="dialogue-header">
+      <span id="dialogue-speaker">Glim</span>
+      <span id="dialogue-role" class="dialogue-role">Prism-Fox Gecko</span>
+      <button id="dialogue-close" class="mini-close">✕</button>
+    </div>
+    <p id="dialogue-text"></p>
+    <div class="dialogue-actions">
+      <button id="dialogue-next" class="action-btn">Next Line (E)</button>
+      <button id="dialogue-hint" class="action-btn secondary">Ask for Hint</button>
     </div>
   </div>
 
-  <!-- Bottom Dual Analog Joysticks + Quest Pill + Action Arc -->
-  <div id="bottomHud">
-    <div style="padding-bottom:14px;">
-      <div id="joyMove" class="joy-base">
-        <div class="joy-ring"></div>
-        <div id="joyMoveKnob" class="joy-knob"></div>
-        <span class="joy-lbl">Move</span>
+  <!-- Wing Fast-Travel & Cast Modal -->
+  <div id="wing-modal" class="glass-overlay hud-hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>✦ Glass Labyrinth Wings &amp; Tea Shop</h2>
+        <button id="wing-modal-close" class="mini-close">✕</button>
       </div>
-    </div>
-
-    <div id="questBar" class="glass">
-      <div id="questTitle">QUEST · RESTORE THE GRAND PRISM</div>
-      <div id="questDesc">Explore North (Optics), East (Escher Wall-Walk), West (Chimes), SW (Dreamscape), SE (Polaris Observatory)</div>
-    </div>
-
-    <div style="display:flex;align-items:flex-end;gap:10px;padding-bottom:14px;">
-      <div class="thumb-col">
-        <button id="jumpBtn" class="btn thumb-btn" title="Jump / Double-Jump / Glide (Space)">⤊</button>
-        <button id="dashBtn" class="btn thumb-btn" title="Prismatic Dash (Shift)" style="border-color:#38bdf8;color:#7dd3fc;">⚡</button>
+      <div class="wing-grid">
+        <button class="wing-btn" data-wing="atrium"><strong>Grand Atrium Hub</strong><span>Lyra, Orion, Aurelia, Barnaby, Octavius</span></button>
+        <button class="wing-btn" data-wing="prism"><strong>Prism Light-Beam Gallery</strong><span>Sunbeam Lens Puzzle • Balthazar, Vexel, Kiri</span></button>
+        <button class="wing-btn" data-wing="gravity"><strong>Escher Gravity-Walk Gallery</strong><span>Wall &amp; Ceiling Walk • Tumble, Nimbus, Lumina-Drift</span></button>
+        <button class="wing-btn" data-wing="chime"><strong>Acoustic Chime Hall</strong><span>C5-E5-G5-C6 Melody • Clink, Lumia</span></button>
+        <button class="wing-btn" data-wing="teahouse"><strong>Botanical Tea House</strong><span>Cosmetic Aura Shop • Sora, Oolong, Mochi</span></button>
+        <button class="wing-btn" data-wing="observatory"><strong>Clockwork Observatory</strong><span>Grand Prism Finale • Chronos-Pip</span></button>
       </div>
-      <div id="joyLook" class="joy-base">
-        <div class="joy-ring"></div>
-        <div id="joyLookKnob" class="joy-knob look"></div>
-        <span class="joy-lbl">Look</span>
+      <div class="cosmetic-bar">
+        <span>Glim Prism Aura (Tea House):</span>
+        <button class="aura-btn active" data-aura="aqua">Aqua Crystal</button>
+        <button class="aura-btn" data-aura="gold">Solar Gold</button>
+        <button class="aura-btn" data-aura="amethyst">Amethyst</button>
+        <button class="aura-btn" data-aura="emerald">Botanical</button>
       </div>
     </div>
   </div>
 
-  <!-- Fast-Travel Compass Modal -->
-  <div id="mapModal">
-    <div id="mapCard" class="glass">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <div style="font-size:16px;font-weight:800;color:#fcd34d;">🧭 Fast-Travel Wing Compass</div>
-        <button id="closeMapBtn" class="btn">✕</button>
-      </div>
-      <div style="font-size:12px;color:#94a3b8;margin-top:4px;">Jump straight to any of the 6 interconnected Escher Cathedral wings:</div>
-      <div class="wing-grid" id="wingGrid"></div>
+  <!-- Toast Notification -->
+  <div id="toast" class="hud-hidden"></div>
+
+  <!-- Controls Hint -->
+  <footer id="controls-bar" class="hud-hidden">
+    <span><b>WASD</b> Move</span>
+    <span><b>Shift</b> Sprint</span>
+    <span><b>Space</b> Jump</span>
+    <span><b>Drag</b> Camera</span>
+    <span><b>E</b> Interact / Talk</span>
+    <span><b>M</b> Wings</span>
+    <span><b>1-3</b> Lighting</span>
+    <span><b>J</b> Quests</span>
+    <span><b>F2</b> Studio</span>
+    <span><b>F3</b> Level Editor</span>
+  </footer>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touch-controls">
+    <div id="touch-joy-zone"><div id="touch-joy-knob"></div></div>
+    <div class="touch-btns">
+      <button id="touch-interact">E</button>
+      <button id="touch-jump">↑</button>
     </div>
   </div>
 
-  <script src="./three_with_gltf.min.js"></script>
-  <script type="module">
-    // === IMPORT ALL 15 UNMODIFIED MOONSKAI GAME MACHINE v1.16-r04 PURE-NATIVE ESM MODULES ===
-    import { createSignalBus } from './moonskai/signals/index.mjs';
-    import { circleClear, stepMovement } from './moonskai/collision/index.mjs';
-    import { reflectOpticalDirection, createOpticalField } from './moonskai/optical_logic/index.mjs';
-    import { createMovementPowers } from './moonskai/movement_powers/index.mjs';
-    import { createDreamLayout, sampleDreamButterfly } from './moonskai/dreamscape/index.mjs';
-    import { createFacetedSpireGeometry, createPrismaticSkyline } from './moonskai/crystal_architecture/index.mjs';
-    import { createQuestEngine } from './moonskai/quests/index.mjs';
-    import { createTriggerEngine } from './moonskai/triggers/index.mjs';
-    import { createActorEngine } from './moonskai/npc/index.mjs';
-    import { resolveGrade } from './moonskai/cinematic_grade/index.mjs';
-    import { createSurfaceField, createSurfaceBody, updateSurfaceCamera } from './moonskai/surface_traversal/index.mjs';
-    import { createGravityWalkEngine } from './moonskai/gravity/index.mjs';
-    import { createNpcGazeState } from './moonskai/character_attention/index.mjs';
-    import { updateSpineRig } from './moonskai/biorig/index.mjs';
-    import { createVfxEngine } from './moonskai/vfx/index.mjs';
-
-    const THREE = window.THREE;
-    const setLoad = (pct, msg) => {
-      document.getElementById('loadBar').style.width = pct + '%';
-      document.getElementById('loadStatus').textContent = msg;
-    };
-
-    // === MOONSKAI v1.16 CORE SUBSYSTEM INSTANCES ===
-    const signals = createSignalBus();
-    const quests = createQuestEngine({ signals });
-    const triggers = createTriggerEngine({ signals });
-    const powers = createMovementPowers();
-    const actorEngine = createActorEngine();
-    const vfx = createVfxEngine(THREE);
-    const opticalField = createOpticalField();
-    const surfaceField = createSurfaceField(THREE);
-    const gravityEngine = createGravityWalkEngine(THREE);
-    const dreamLayout = createDreamLayout({ count: 16, radius: 9.5, floorY: 0, seed: 42 });
-
-    quests.register({ id: 'prism_key', title: 'Align Prism Light-Beam Gallery (North)', target: 3 });
-    quests.register({ id: 'escher_key', title: 'Master Escher Gravity-Walk Cathedral (East)', target: 3 });
-    quests.register({ id: 'chime_key', title: 'Ring Acoustic Geode Chimes C5-E5-G5-C6 (West)', target: 4 });
-
-    // === RENDERER, SCENE, CAMERA & DYNAMIC PMREM IBL ===
-    const canvas = document.getElementById('gameCanvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050914);
-    scene.fog = new THREE.FogExp2(0x070d1f, 0.0085);
-
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 280);
-
-    // Studio/Cathedral PMREM environment reflections
-    (() => {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x0b1224);
-      const makeLightPanel = (c, x, y, z, s) => {
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
-        m.position.set(x, y, z); m.lookAt(0, 0, 0); envScene.add(m);
-      };
-      makeLightPanel(0xfff1d0, 8, 10, 6, 9);
-      makeLightPanel(0x7dd3fc, -9, 8, -7, 10);
-      makeLightPanel(0xf59e0b, 0, 12, 0, 8);
-      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
-      pmrem.dispose();
-    })();
-
-    // === REAL 1024px PBR ARCHITECTURAL MATERIALS ===
-    const texLoader = new THREE.TextureLoader();
-    const loadTex = (url, repX = 1, repY = 1, srgb = true) => {
-      const t = texLoader.load(url);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.repeat.set(repX, repY);
-      if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-      return t;
-    };
-    const makePBR = (prefix, repX, repY, opts = {}) => new THREE.MeshPhysicalMaterial({
-      map: loadTex(`./textures/${prefix}_albedo.jpg`, repX, repY, true),
-      normalMap: loadTex(`./textures/${prefix}_normal.jpg`, repX, repY, false),
-      normalScale: new THREE.Vector2(opts.ns || 0.7, opts.ns || 0.7),
-      roughnessMap: loadTex(`./textures/${prefix}_orm.jpg`, repX, repY, false),
-      metalness: opts.metalness ?? 0.2,
-      roughness: opts.roughness ?? 0.55,
-      clearcoat: opts.clearcoat ?? 0.35,
-      clearcoatRoughness: opts.clearcoatRoughness ?? 0.2,
-      side: opts.side ?? THREE.FrontSide
-    });
-
-    const MAT = {
-      atriumMarble: makePBR('tex_cathedral_marble_compass', 1, 1, { metalness: 0.15, roughness: 0.26, clearcoat: 0.65 }),
-      escherFloor:  makePBR('tex_escher_glass_floor', 3, 3, { metalness: 0.22, roughness: 0.18, clearcoat: 0.85, ns: 0.85 }),
-      brass:        makePBR('tex_antique_brass_filigree', 2, 2, { metalness: 0.88, roughness: 0.26, clearcoat: 0.4 }),
-      geodeWall:    makePBR('tex_geode_amethyst_wall', 3, 2, { metalness: 0.12, roughness: 0.35, clearcoat: 0.5, side: THREE.DoubleSide }),
-      botanical:    makePBR('tex_botanical_glasshouse_floor', 3, 3, { metalness: 0.08, roughness: 0.42, clearcoat: 0.35 }),
-      teahouse:     makePBR('tex_teahouse_cedar_shoji', 2, 2, { metalness: 0.05, roughness: 0.6, side: THREE.DoubleSide }),
-      roseGlass:    new THREE.MeshStandardMaterial({
-        map: loadTex('./textures/tex_stained_glass_rose_albedo.jpg', 1, 1, true),
-        emissive: 0xffffff, emissiveMap: loadTex('./textures/tex_stained_glass_rose_albedo.jpg', 1, 1, true),
-        emissiveIntensity: 0.65, roughness: 0.2, side: THREE.DoubleSide, transparent: true, opacity: 0.88
-      }),
-      crystal: new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0.18, clearcoat: 1.0, emissive: 0x0e7490, emissiveIntensity: 0.32 }),
-      amethyst: new THREE.MeshPhysicalMaterial({ color: 0xc084fc, emissive: 0x6b21a8, emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.2, clearcoat: 1.0, transparent: true, opacity: 0.88 }),
-      aqua: new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5, roughness: 0.12, metalness: 0.2, clearcoat: 1.0, transparent: true, opacity: 0.86 }),
-      mirror: new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, metalness: 0.98, roughness: 0.03, clearcoat: 1.0 })
-    };
-
-    // === LIGHTING & REAL ASTROPHOTOGRAPHY NIGHT SKY + POLARIS + BIG DIPPER ===
-    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x261a14, 1.05);
-    scene.add(hemiLight);
-    const sunLight = new THREE.DirectionalLight(0xfff4dd, 1.55);
-    sunLight.position.set(18, 36, 22);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
-    sunLight.shadow.camera.left = -65; sunLight.shadow.camera.right = 65;
-    sunLight.shadow.camera.top = 65; sunLight.shadow.camera.bottom = -65;
-    scene.add(sunLight);
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.72);
-    rimLight.position.set(-24, 18, -28);
-    scene.add(rimLight);
-
-    const skyTex = loadTex('./textures/night_sky_dome.jpg', 1, 1, true);
-    const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(210, 48, 32),
-      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
-    );
-    scene.add(skyDome);
-
-    // Blazing Polaris + Big Dipper Pointer Constellation + Shooting Star
-    const polarisGrp = new THREE.Group();
-    polarisGrp.add(new THREE.Mesh(new THREE.SphereGeometry(1.7, 16, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })));
-    polarisGrp.add(new THREE.Mesh(new THREE.SphereGeometry(3.8, 16, 16), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })));
-    polarisGrp.add(new THREE.Mesh(new THREE.PlaneGeometry(14, 0.55), new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false })));
-    polarisGrp.add(new THREE.Mesh(new THREE.PlaneGeometry(0.55, 14), new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false })));
-    polarisGrp.position.set(0, 108, -110);
-    scene.add(polarisGrp);
-
-    const dipperPts = [
-      new THREE.Vector3(-34, 78, -96), new THREE.Vector3(-27, 83, -95), new THREE.Vector3(-20, 86, -94),
-      new THREE.Vector3(-13, 84, -93), new THREE.Vector3(-12, 77, -94), new THREE.Vector3(-4, 78, -93), new THREE.Vector3(-5, 86, -92)
-    ];
-    dipperPts.forEach(p => {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(0.85, 8, 8), new THREE.MeshBasicMaterial({ color: 0xbae6fd, fog: false }));
-      s.position.copy(p); scene.add(s);
-    });
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...dipperPts, dipperPts[3]]),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.48, fog: false })));
-
-    const meteor = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.05, 0.28, 11, 8),
-      new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })
-    );
-    meteor.rotation.z = Math.PI * 0.35;
-    scene.add(meteor);
-    let meteorTimer = 3.0;
-
-    // === AUDIO HELPER ===
-    const playSfx = (name, vol = 0.65) => {
-      const a = new Audio(`./sfx/${name}.mp3`);
-      a.volume = vol; a.play().catch(() => {});
-    };
-    let voiceEl = null;
-    const playVoice = (url) => {
-      if (voiceEl) { try { voiceEl.pause(); } catch {} }
-      voiceEl = new Audio(url);
-      voiceEl.play().catch(() => {});
-    };
-
-    // === PRELOAD ALL 8 REAL 3D ITEM GLBs ===
-    const gltfLoader = new (window.GLTFLoader || THREE.GLTFLoader)();
-    const itemFiles = {
-      lens: 'gl_item_sunbeam_focusing_lens.glb',
-      charm: 'gl_item_gravity_flip_charm.glb',
-      bell: 'gl_item_echo_chime_bell.glb',
-      lantern: 'gl_item_lantern_of_whispers.glb',
-      butterfly: 'gl_item_kaleidoscope_butterfly.glb',
-      shard: 'gl_item_radiant_shard_crystal.glb',
-      key: 'gl_item_solar_prism_key.glb',
-      compass: 'gl_item_grand_compass_star.glb'
-    };
-    const itemTpls = {};
-    setLoad(18, 'Loading 8 3D item GLBs...');
-    await Promise.all(Object.entries(itemFiles).map(async ([k, fn]) => {
-      try {
-        const g = await gltfLoader.loadAsync(`./items/${fn}`);
-        g.scene.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-        itemTpls[k] = g.scene;
-      } catch {
-        itemTpls[k] = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), MAT.aqua);
-      }
-    }));
-    const cloneItem = (k, sc = 1.0) => { const o = itemTpls[k].clone(true); o.scale.setScalar(sc); return o; };
-
-    // === BUILD COMPLETE 6-WING ESCHER CATHEDRAL WORLD ===
-    setLoad(38, 'Constructing 6-Wing Escher Cathedral & Moonskai Crystal Skyline...');
-    const worldGroup = new THREE.Group();
-    scene.add(worldGroup);
-
-    const animated = [];
-    const shards = [];
-    const interactables = [];
-
-    function addWalkableBox(x, y, z, w, h, d, mat, climb = true, rotX = 0, rotY = 0, rotZ = 0) {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      mesh.position.set(x, y, z);
-      mesh.rotation.set(rotX, rotY, rotZ);
-      mesh.castShadow = true; mesh.receiveShadow = true;
-      worldGroup.add(mesh);
-      surfaceField.add(mesh, { climb });
-      return mesh;
-    }
-
-    function addEscherStair(x, y, z, steps, width, rise, run, mat, rotX = 0, rotY = 0, rotZ = 0, climb = true) {
-      const grp = new THREE.Group();
-      grp.position.set(x, y, z);
-      grp.rotation.set(rotX, rotY, rotZ);
-      worldGroup.add(grp);
-      grp.updateMatrixWorld(true);
-      for (let i = 0; i < steps; i++) {
-        const step = new THREE.Mesh(new THREE.BoxGeometry(width, rise, run), mat);
-        step.position.set(0, (i + 0.5) * rise, i * run);
-        step.castShadow = true; step.receiveShadow = true;
-        grp.add(step);
-        step.updateMatrixWorld(true);
-        surfaceField.add(step, { climb });
-        // Brass balustrade posts along edges
-        if (i % 2 === 0) {
-          [-width * 0.46, width * 0.46].forEach(bx => {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 8), MAT.brass);
-            post.position.set(bx, (i + 1) * rise + 0.45, i * run);
-            grp.add(post);
-          });
-        }
-      }
-      return grp;
-    }
-
-    function addArch(x, y, z, rotY, glowColor) {
-      const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY;
-      [-3.2, 3.2].forEach(px => {
-        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 8.2, 16), MAT.brass);
-        p.position.set(px, 4.1, 0); p.castShadow = true; g.add(p);
-      });
-      const arc = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.34, 12, 32, Math.PI), MAT.brass);
-      arc.position.set(0, 8.2, 0); g.add(arc);
-      const portalGlow = new THREE.Mesh(new THREE.CircleGeometry(3.0, 24, 0, Math.PI), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.22, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-      portalGlow.position.set(0, 8.2, 0); g.add(portalGlow);
-      worldGroup.add(g);
-    }
-
-    // 1. GRAND ATRIUM HUB (0, 0, 0)
-    const atriumFloor = new THREE.Mesh(new THREE.CylinderGeometry(18.5, 19.2, 0.8, 48), MAT.atriumMarble);
-    atriumFloor.position.y = -0.4; atriumFloor.receiveShadow = true;
-    worldGroup.add(atriumFloor);
-    surfaceField.add(atriumFloor, { climb: false });
-
-    const atriumRim = new THREE.Mesh(new THREE.TorusGeometry(18.4, 0.32, 12, 64), MAT.brass);
-    atriumRim.rotation.x = Math.PI / 2; atriumRim.position.y = 0.08; worldGroup.add(atriumRim);
-
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 13.5, 18), MAT.brass);
-      col.position.set(Math.cos(a) * 15.2, 6.75, Math.sin(a) * 15.2); col.castShadow = true; worldGroup.add(col);
-      // Moonskai crystal_architecture faceted spire crowning each cathedral column!
-      const spireGeo = createFacetedSpireGeometry(THREE, { radius: 0.55, height: 4.2, sides: 7, twist: 0.1, seed: i + 1 });
-      const spire = new THREE.Mesh(spireGeo, MAT.crystal);
-      spire.position.set(Math.cos(a) * 15.2, 15.6, Math.sin(a) * 15.2); worldGroup.add(spire);
-    }
-    const oculus = new THREE.Mesh(new THREE.TorusGeometry(15.2, 0.45, 12, 48), MAT.brass);
-    oculus.rotation.x = Math.PI / 2; oculus.position.y = 13.5; worldGroup.add(oculus);
-
-    // Rotating Giant Brass Astrolabe above Grand Atrium
-    const atriumAstro = new THREE.Group(); atriumAstro.position.set(0, 9.5, 0);
-    [5.2, 4.2, 3.1].forEach((r, idx) => {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.14, 12, 48), MAT.brass);
-      ring.rotation.set(idx * 0.6, idx * 0.9, 0);
-      atriumAstro.add(ring);
-    });
-    worldGroup.add(atriumAstro);
-    animated.push({ type: 'astro', obj: atriumAstro });
-
-    // Central Grand Prism Pedestal
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.6, 1.0, 8), MAT.brass);
-    plinth.position.y = 0.5; plinth.castShadow = plinth.receiveShadow = true; worldGroup.add(plinth);
-    const hubStar = cloneItem('compass', 1.15);
-    hubStar.position.set(0, 2.75, 0); worldGroup.add(hubStar);
-    animated.push({ type: 'float', obj: hubStar, baseY: 2.75, spd: 0.9 });
-
-    // 5 Wing Portals + Bridges
-    addArch(0, 0, -16.5, 0, 0xfbbf24);         // North: Prism
-    addArch(16.5, 0, 0, Math.PI/2, 0xc084fc);  // East: Escher Gravity
-    addArch(-16.5, 0, 0, Math.PI/2, 0x38bdf8); // West: Chimes
-    addArch(-12.5, 0, 12.5, Math.PI/4, 0x34d399);  // SW: Dreamscape Tea House
-    addArch(12.5, 0, 12.5, -Math.PI/4, 0x60a5fa);  // SE: Polaris Observatory
-
-    addWalkableBox(0, -0.3, -24, 6.4, 0.6, 16, MAT.escherFloor, false);
-    addWalkableBox(24, -0.3, 0, 16, 0.6, 6.4, MAT.escherFloor, true);
-    addWalkableBox(-24, -0.3, 0, 16, 0.6, 6.4, MAT.escherFloor, false);
-    addWalkableBox(-19.5, -0.3, 19.5, 6.2, 0.6, 22, MAT.botanical, false, 0, Math.PI/4, 0);
-    addEscherStair(14.5, 0, 14.5, 12, 4.8, 0.34, 1.05, MAT.atriumMarble, 0, Math.PI * 0.25, 0, false);
-
-    // Moonskai crystal_architecture Prismatic Skyline floating around the outer abyss!
-    const skyline = createPrismaticSkyline(THREE, { count: 22, innerRadius: 68, outerRadius: 96, minHeight: 14, maxHeight: 42, seed: 11 });
-    if (skyline && skyline.isObject3D) worldGroup.add(skyline);
-
-    // 2. NORTH WING: PRISM LIGHT-BEAM GALLERY (Moonskai optical_logic!)
-    addWalkableBox(0, -0.3, -41, 22, 0.6, 22, MAT.escherFloor, false);
-    const receiverPos = new THREE.Vector3(0, 2.3, -49.2);
-    const receiverGem = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), MAT.aqua);
-    receiverGem.position.copy(receiverPos); worldGroup.add(receiverGem);
-    animated.push({ type: 'float', obj: receiverGem, baseY: 2.3, spd: 1.5 });
-
-    const prismState = { aligned: [false, false, false], solved: false, beams: [] };
-    [[-5.5, -36], [5.5, -36], [0, -42.5]].forEach(([lx, lz], idx) => {
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.1, 1.1, 8), MAT.brass);
-      ped.position.set(lx, 0.55, lz); worldGroup.add(ped);
-      const lens = cloneItem('lens', 1.15); lens.position.set(lx, 1.85, lz); lens.rotation.y = idx * 1.1; worldGroup.add(lens);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.08, 8, 24), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 1.2 }));
-      ring.rotation.x = Math.PI/2; ring.position.set(lx, 0.12, lz); worldGroup.add(ring);
-
-      // Compute reflection test via Moonskai optical_logic!
-      const refl = reflectOpticalDirection([0, 0, -1], [idx === 0 ? 0.5 : (idx === 1 ? -0.5 : 0), 0, 0.86]);
-      const p1 = new THREE.Vector3(lx, 1.9, lz);
-      const dir = new THREE.Vector3().subVectors(receiverPos, p1);
-      const beam = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.14, dir.length(), 12, 1, true),
-        new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false })
-      );
-      beam.position.copy(p1).add(receiverPos).multiplyScalar(0.5);
-      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      beam.visible = false; worldGroup.add(beam);
-      prismState.beams.push(beam);
-
-      interactables.push({
-        id: `lens_${idx}`, type: 'lens', idx, pos: new THREE.Vector3(lx, 1.2, lz), radius: 3.1,
-        label: `Align Sunbeam Lens #${idx + 1} (Moonskai optical_logic)`, lens, ring, beam, refl
-      });
-    });
-
-    // 3. EAST WING: TRUE WALKABLE ESCHER GRAVITY-WALK CATHEDRAL (Moonskai surface_traversal!)
-    addWalkableBox(42, -0.3, 0, 24, 0.6, 22, MAT.escherFloor, true);        // Climbable Floor
-    addWalkableBox(42, 6.5, -10.8, 24, 13.6, 0.7, MAT.escherFloor, true);   // Climbable North Escher Glass Wall!
-    addWalkableBox(42, 6.5, 10.8, 24, 13.6, 0.7, MAT.escherFloor, true);    // Climbable South Escher Glass Wall!
-    addWalkableBox(53.8, 6.5, 0, 0.7, 13.6, 22, MAT.escherFloor, true);     // Climbable East End Wall!
-    addWalkableBox(42, 13.2, 0, 24, 0.7, 22, MAT.escherFloor, true);        // Climbable Upside-Down Escher Ceiling!
-
-    // Multi-Axis Interlocking Escher Impossible Staircases (ALL climbable via Moonskai surface_traversal!)
-    addEscherStair(36, 0, -4.5, 11, 3.6, 0.34, 0.78, MAT.brass, 0, 0, 0, true);               // Upright ascending stair
-    addEscherStair(48, 12.8, 5.5, 11, 3.6, 0.34, 0.78, MAT.brass, 0, Math.PI, Math.PI, true); // Upside-down ceiling stair!
-    addEscherStair(42, 2.2, -10.2, 10, 3.4, 0.34, 0.78, MAT.atriumMarble, Math.PI/2, 0, Math.PI/2, true); // Sideways wall-stair!
-    // Floating Escher Cross-Bridges & Brass Arches
-    addWalkableBox(42, 6.2, 0, 18, 0.45, 3.6, MAT.escherFloor, true);
-    addWalkableBox(42, 6.2, 0, 3.6, 0.45, 18, MAT.escherFloor, true);
-    const escherRose = new THREE.Mesh(new THREE.CircleGeometry(4.8, 32), MAT.roseGlass);
-    escherRose.position.set(53.3, 6.5, 0); escherRose.rotation.y = -Math.PI/2; worldGroup.add(escherRose);
-
-    const escherState = { done: [false, false, false], solved: false };
-    [
-      { pos: new THREE.Vector3(36, 0.15, 4.5), normal: new THREE.Vector3(0, 0, 1), attachPos: new THREE.Vector3(42, 4.5, -10.3), label: 'Gravity Charm: Walk Up the Vertical Escher Wall!' },
-      { pos: new THREE.Vector3(42, 0.15, -4.5), normal: new THREE.Vector3(0, -1, 0), attachPos: new THREE.Vector3(42, 12.6, 0), label: 'Gravity Charm: Walk Upside-Down on the Escher Ceiling!' },
-      { pos: new THREE.Vector3(48, 0.15, 3.5), normal: new THREE.Vector3(0, 1, 0), attachPos: new THREE.Vector3(48, 0.2, 3.5), label: 'Gravity Charm: Restore Floor & Lock Escher Seal!' }
-    ].forEach((gp, idx) => {
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, 0.24, 24), new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 1.1 }));
-      pad.position.copy(gp.pos); worldGroup.add(pad);
-      const charm = cloneItem('charm', 1.15); charm.position.set(gp.pos.x, gp.pos.y + 1.4, gp.pos.z); worldGroup.add(charm);
-      animated.push({ type: 'float', obj: charm, baseY: gp.pos.y + 1.4, spd: 1.6 });
-      interactables.push({ id: `grav_${idx}`, type: 'gravPad', idx, pos: gp.pos, radius: 3.1, label: gp.label, pad, gp });
-    });
-
-    // 4. WEST WING: ACOUSTIC CHIME HALL & AMETHYST GEODE CAVERN
-    addWalkableBox(-42, -0.3, 0, 22, 0.6, 22, MAT.atriumMarble, false);
-    const geodeBack = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 11.5, 12, 24, 1, true, Math.PI * 0.65, Math.PI * 0.7), MAT.geodeWall);
-    geodeBack.position.set(-42, 6, 0); worldGroup.add(geodeBack);
-    [[-49, -7, 1], [-49, 7, 2], [-35, -8, 3], [-35, 8, 4]].forEach(([cx, cz, sd]) => {
-      const geo = createFacetedSpireGeometry(THREE, { radius: 0.7, height: 4.5, sides: 6, twist: 0.08, seed: sd + 20 });
-      const m = new THREE.Mesh(geo, sd % 2 === 0 ? MAT.amethyst : MAT.aqua);
-      m.position.set(cx, 2.2, cz); worldGroup.add(m);
-    });
-
-    const chimeState = { seq: [], target: ['c5', 'e5', 'g5', 'c6'], solved: false };
-    [
-      { note: 'c5', lbl: 'Ring Bell 1 (C5 · Cyan)', z: -4.8, col: 0x38bdf8 },
-      { note: 'e5', lbl: 'Ring Bell 2 (E5 · Emerald)', z: -1.6, col: 0x34d399 },
-      { note: 'g5', lbl: 'Ring Bell 3 (G5 · Gold)', z: 1.6, col: 0xfbbf24 },
-      { note: 'c6', lbl: 'Ring Bell 4 (C6 · Violet)', z: 4.8, col: 0xc084fc }
-    ].forEach((b, idx) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 4.4, 8), MAT.brass);
-      post.position.set(-46.5, 2.2, b.z); worldGroup.add(post);
-      const bell = cloneItem('bell', 1.15); bell.position.set(-46.0, 2.4, b.z); worldGroup.add(bell);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 8, 24), new THREE.MeshStandardMaterial({ color: b.col, emissive: b.col, emissiveIntensity: 1.3 }));
-      ring.rotation.x = Math.PI/2; ring.position.set(-46.0, 0.14, b.z); worldGroup.add(ring);
-      interactables.push({ id: `bell_${b.note}`, type: 'bell', note: b.note, idx, pos: new THREE.Vector3(-45.8, 1.2, b.z), radius: 2.9, label: b.lbl, bell, ring });
-    });
-
-    // 5. SOUTH-WEST WING: BOTANICAL DREAMSCAPE & TEA HOUSE (Moonskai dreamscape!)
-    addWalkableBox(-33, -0.3, 34, 24, 0.6, 24, MAT.botanical, false);
-    // Tea House Pavilion
-    const teaRoof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 2.6, 6), MAT.teahouse);
-    teaRoof.position.set(-34, 5.2, 34); worldGroup.add(teaRoof);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 4.0, 10), MAT.brass);
-      p.position.set(-34 + Math.cos(a) * 4.2, 2.0, 34 + Math.sin(a) * 4.2); worldGroup.add(p);
-      const lan = cloneItem('lantern', 1.0); lan.position.set(-34 + Math.cos(a) * 4.2, 3.6, 34 + Math.sin(a) * 4.2); worldGroup.add(lan);
-      animated.push({ type: 'float', obj: lan, baseY: 3.6, spd: 0.8 + i * 0.1 });
-    }
-    // Render Moonskai dreamscape procedural glowing flowers & butterflies!
-    (dreamLayout.flowers || []).forEach(fl => {
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, fl.height || 1.1, 6), MAT.botanical);
-      const fx = -33 + fl.x, fz = 34 + fl.z;
-      stem.position.set(fx, (fl.height || 1.1) * 0.5, fz); worldGroup.add(stem);
-      const bloom = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 1), new THREE.MeshStandardMaterial({ color: fl.color || 0x34d399, emissive: fl.color || 0x34d399, emissiveIntensity: 0.9 }));
-      bloom.position.set(fx, fl.height || 1.1, fz); worldGroup.add(bloom);
-    });
-    const dreamButterflies = (dreamLayout.butterflies || []).map((bf, i) => {
-      const obj = cloneItem('butterfly', 1.25);
-      obj.position.set(-33, 2.2, 34);
-      worldGroup.add(obj);
-      return { obj, spec: bf, phase: i * 1.1 };
-    });
-
-    // 6. SOUTH-EAST WING: CLOCKWORK STARLIGHT OBSERVATORY (y = +4.0, Sighting Polaris!)
-    addWalkableBox(33, 3.7, 33, 22, 0.6, 22, MAT.atriumMarble, false);
-    const obsPed = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 1.5, 16), MAT.brass);
-    obsPed.position.set(33, 4.75, 33); worldGroup.add(obsPed);
-    const obsAstro = new THREE.Group(); obsAstro.position.set(33, 7.2, 33);
-    [2.1, 1.5].forEach((r, idx) => {
-      const rg = new THREE.Mesh(new THREE.TorusGeometry(r, 0.1, 12, 36), MAT.brass);
-      rg.rotation.set(idx * 0.8, idx * 0.5, 0); obsAstro.add(rg);
-    });
-    worldGroup.add(obsAstro);
-    animated.push({ type: 'astro', obj: obsAstro });
-    // Polaris Laser Sight Beam from Clockwork Observatory straight up to Polaris!
-    const obsStart = new THREE.Vector3(33, 7.2, 33);
-    const obsDir = new THREE.Vector3().subVectors(polarisGrp.position, obsStart);
-    const obsBeam = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.08, 0.08, obsDir.length(), 10, 1, true),
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false })
-    );
-    obsBeam.position.copy(obsStart).add(polarisGrp.position).multiplyScalar(0.5);
-    obsBeam.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), obsDir.clone().normalize());
-    worldGroup.add(obsBeam);
-
-    // Scatter Collectible Radiant Shards across all 6 wings
-    const shardCoords = [
-      [0, 1.5, -12], [11, 1.5, -2], [-11, 1.5, 2], [0, 1.5, -31], [41, 7.6, 0],
-      [-41, 1.5, -7], [-28, 1.5, 30], [33, 5.5, 25], [38, 1.5, -7], [4, 1.5, -46]
-    ];
-    shardCoords.forEach(([sx, sy, sz], i) => {
-      const sh = cloneItem('shard', 1.15);
-      sh.position.set(sx, sy, sz); worldGroup.add(sh);
-      shards.push({ id: i, obj: sh, pos: new THREE.Vector3(sx, sy, sz), collected: false });
-      animated.push({ type: 'float', obj: sh, baseY: sy, spd: 1.4 + i * 0.08 });
-    });
-
-    // === CLEAN SCULPTED R08/R09/R10 CHARACTERS (ZERO V5 WEIRD OVERLAID BODIES!) ===
-    async function loadChar(file, targetH) {
-      // Load fresh intact skeleton per character (NEVER clone(true) a SkinnedMesh or skeleton breaks!)
-      const g = await gltfLoader.loadAsync(`./models/${file}`);
-      const m = g.scene;
-      m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(m);
-      const sz = new THREE.Vector3(), ctr = new THREE.Vector3();
-      box.getSize(sz); box.getCenter(ctr);
-      const sc = sz.y > 0.001 ? targetH / sz.y : 1;
-      m.scale.setScalar(sc);
-      m.position.set(-ctr.x * sc, -box.min.y * sc, -ctr.z * sc);
-      m.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
-      const root = new THREE.Group(); root.add(m);
-      const mixer = new THREE.AnimationMixer(m);
-      const actions = {};
-      (g.animations || []).forEach(cl => { actions[cl.name] = mixer.clipAction(cl); });
-      const obj = { root, mesh: m, mixer, actions, cur: null };
-      playClip(obj, 'Idle');
-      return obj;
-    }
-    function playClip(obj, name, once = false) {
-      if (!obj || !obj.actions) return;
-      const a = obj.actions[name] || obj.actions['Idle'] || Object.values(obj.actions)[0];
-      if (!a || (obj.cur === a && !once)) return;
-      if (obj.cur && obj.cur !== a) obj.cur.fadeOut(0.16);
-      a.reset(); a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
-      a.fadeIn(0.16).play(); obj.cur = a;
-    }
-
-    const PLAYABLE = [
-      { id: 'glim', name: 'Glim', icon: '✨', file: 'glim.glb', h: 1.95 },
-      { id: 'kylie', name: 'Kylie', icon: '🐾', file: 'kylie.glb', h: 1.58 },
-      { id: 'jaxsun', name: 'Jaxsun', icon: '🧭', file: 'jaxsun.glb', h: 1.55 }
-    ];
-    let playableIdx = 0;
-    let playerObj = null;
-    const playerHolder = new THREE.Group();
-    scene.add(playerHolder);
-
-    const NPC_DEFS = [
-      { id: 'lyra', name: 'Lyra', role: 'Grand Atrium Guide', file: 'lyra.glb', h: 1.62, voice: './audio/voice_lyra.mp3',
-        wps: [[-5.5, 0, -5.5], [-6.8, 0, 2.0], [-2.5, 0, -7.2]],
-        line: "Welcome to the upgraded Glass Labyrinth! Restore all 3 Solar Prism Keys from the North Prism Gallery, East Escher Gravity Cathedral, and West Geode Chime Hall!" },
-      { id: 'orion', name: 'Orion', role: 'Escher Architect', file: 'orion.glb', h: 1.68, voice: './audio/voice_orion.mp3',
-        wps: [[6.2, 0, -5.0], [7.2, 0, 2.5], [3.0, 0, -6.5]],
-        line: "Notice our brass compass floor and Moonskai crystal spires! Head East to test real surface-gravity walking on vertical walls and upside-down Escher staircases!" },
-      { id: 'pip', name: 'Pip', role: 'Prism Sprite', file: 'pip.glb', h: 1.05, voice: './audio/voice_pip.mp3',
-        wps: [[2.8, 0, 4.5], [-2.8, 0, 5.2], [0, 0, 7.5]],
-        line: "Double-tap Jump to glide and press Shift for a Prismatic Dash! Look straight up anytime to see Polaris and the Big Dipper!" },
-      { id: 'prism_guardian', name: 'Aurelian Prism', role: 'Crystal Guardian', file: 'prism_guardian.glb', h: 1.55, voice: './audio/voice_glim.mp3',
-        wps: [[0, 0, -32], [-4, 0, -39], [4, 0, -39]],
-        line: "These 3 brass Sunbeam Focusing Lenses use Moonskai optical reflection—walk up to each pedestal and press E to lock all three golden beams into the Crystal Receiver!" },
-      { id: 'grace_lynn', name: 'Grace Lynn', role: 'Optics Strategist', file: 'grace_lynn.glb', h: 1.38, voice: './audio/voice_grace_lynn.mp3',
-        wps: [[-7.2, 0, -43], [-3.0, 0, -45.5], [-7.5, 0, -36]],
-        line: "Hi, I'm Grace Lynn! Every time you align a Sunbeam Lens, its floor ring flips from ruby to emerald-gold!" },
-      { id: 'sora', name: 'Sora', role: 'Escher Gravity Navigator', file: 'sora.glb', h: 1.56, voice: './audio/voice_sora.mp3',
-        wps: [[35, 0, -3.5], [40, 0, 4.5], [46, 0, -2.5]],
-        line: "This is the Escher Gravity-Walk Cathedral powered by Moonskai surface traversal! Step on any purple Gravity Charm pad—or walk straight onto the glass walls and upside-down staircases!" },
-      { id: 'hazel', name: 'Hazel', role: 'Acoustic Chime Seeker', file: 'hazel.glb', h: 1.12, voice: './audio/voice_hazel.mp3',
-        wps: [[-36, 0, -4], [-40, 0, 4], [-35, 0, 5]],
-        line: "Hi, I'm Hazel! Ring the 4 hanging Echo Chime Bells in musical order—C5, E5, G5, C6—to unlock Solar Prism Key #3!" },
-      { id: 'everly', name: 'Everly', role: 'Dreamscape Explorer', file: 'everly.glb', h: 1.02, voice: './audio/voice_everly.mp3',
-        wps: [[-28, 0, 31], [-32, 0, 39], [-39, 0, 33]],
-        line: "Hi, I'm Everly! Welcome to the Botanical Dreamscape—every glowing crystal flower and fluttering butterfly here is driven live by Moonskai's Dreamscape engine!" },
-      { id: 'skyler', name: 'Skyler', role: 'Starlight Navigator', file: 'skyler.glb', h: 1.48, voice: './audio/voice_skyler.mp3',
-        wps: [[28, 4, 29], [37, 4, 29], [36, 4, 38]],
-        line: "Hi, I'm Skyler! Look straight up along the Observatory's blue sightline—Polaris sits directly above Earth's North Pole, pointed out by the Big Dipper!" }
-    ];
-
-    const npcs = [];
-    setLoad(68, 'Loading clean R08–R10 sculpted characters (zero V5 overlays)...');
-    async function spawnPlayer() {
-      while (playerHolder.children.length) playerHolder.remove(playerHolder.children[0]);
-      const p = PLAYABLE[playableIdx];
-      playerObj = await loadChar(p.file, p.h);
-      playerHolder.add(playerObj.root);
-      document.getElementById('charBtn').textContent = `${p.icon} ${p.name} (C)`;
-    }
-    await spawnPlayer();
-
-    for (const def of NPC_DEFS) {
-      try {
-        const obj = await loadChar(def.file, def.h);
-        const start = new THREE.Vector3(...def.wps[0]);
-        obj.root.position.copy(start);
-        scene.add(obj.root);
-        const gaze = createNpcGazeState({ seed: def.id.length * 137 });
-        npcs.push({
-          ...def, obj, gaze, pos: start.clone(), yaw: 0, wpIdx: 0, wait: 1.2,
-          waypoints: def.wps.map(w => new THREE.Vector3(...w)), radius: 0.62
-        });
-      } catch (e) { console.warn('NPC skip:', def.id, e); }
-    }
-
-    // === MOONSKAI SURFACE_TRAVERSAL PLAYER BODY (REAL ESCHER WALL & CEILING WALKING!) ===
-    const playerPos = new THREE.Vector3(0, 0.05, 8.5);
-    const body = createSurfaceBody(THREE, surfaceField, playerPos, {
-      radius: 0.42, height: 1.55, stepHeight: 0.55, gravity: 20, jumpSpeed: 8.6, rescueY: -22, rescueRadius: 115
-    });
-    const visualFrame = new THREE.Quaternion();
-    let yaw = 0, pitch = -0.06, camMode = 'third', moodIdx = 0, keysFound = 0, shardsFound = 0;
-    let jumpCount = 0, dashTimer = 0, lastInteract = null;
-    const keys = {}, joyMove = { x: 0, y: 0 }, joyLook = { x: 0, y: 0 };
-
-    // === FAST-TRAVEL WING COMPASS ===
-    const WINGS = [
-      { id: 'atrium', name: '🏛️ Grand Atrium Hub', pos: [0, 0.1, 8.5], yaw: 0 },
-      { id: 'prism', name: '🌈 Prism Light-Beam Gallery (N)', pos: [0, 0.1, -30], yaw: 0 },
-      { id: 'escher', name: '🌀 Escher Gravity-Walk Cathedral (E)', pos: [32, 0.1, 0], yaw: -Math.PI/2 },
-      { id: 'chime', name: '🔔 Acoustic Geode Chime Hall (W)', pos: [-32, 0.1, 0], yaw: Math.PI/2 },
-      { id: 'dream', name: '🦋 Botanical Dreamscape Tea House (SW)', pos: [-26, 0.1, 27], yaw: 2.3 },
-      { id: 'obs', name: '🔭 Clockwork Polaris Observatory (SE)', pos: [28, 4.15, 27], yaw: -2.3 }
-    ];
-    const wingGrid = document.getElementById('wingGrid');
-    WINGS.forEach(w => {
-      const b = document.createElement('button');
-      b.className = 'btn wing-btn';
-      b.textContent = w.name;
-      b.onclick = () => {
-        body.reset(new THREE.Vector3(...w.pos));
-        yaw = w.yaw; pitch = -0.05;
-        playSfx('sfx_portal_shimmer_enter');
-        document.getElementById('mapModal').classList.remove('open');
-      };
-      wingGrid.appendChild(b);
-    });
-
-    // === SKY MOODS (1 Sunlit / 2 Sunset / 3 Starlit Polaris Night) ===
-    const MOODS = [
-      { name: '🌌 Starlit', bg: 0x050914, fog: 0x070d1f, sun: 0xfff4dd, sunI: 1.5, hemi: 0x93c5fd, grade: 'cinema' },
-      { name: '☀️ Sunlit', bg: 0x1b3058, fog: 0x263f6b, sun: 0xfff8e7, sunI: 2.0, hemi: 0xe0f2fe, grade: 'cinema' },
-      { name: '🌅 Sunset', bg: 0x2b1629, fog: 0x3b1f32, sun: 0xfb923c, sunI: 1.75, hemi: 0xfde68a, grade: 'cinema' }
-    ];
-    function applyMood(idx) {
-      moodIdx = (idx + MOODS.length) % MOODS.length;
-      const m = MOODS[moodIdx];
-      scene.background.setHex(m.bg);
-      scene.fog.color.setHex(m.fog);
-      sunLight.color.setHex(m.sun); sunLight.intensity = m.sunI;
-      hemiLight.color.setHex(m.hemi);
-      document.getElementById('moodBtn').textContent = m.name;
-    }
-
-    // === DIALOGUE & INTERACTION HANDLER ===
-    let dlgTimer = null;
-    function showDialogue(speaker, text, voiceUrl) {
-      document.getElementById('dlgSpeaker').textContent = speaker;
-      document.getElementById('dlgText').textContent = text;
-      document.getElementById('dialogueCard').classList.add('show');
-      clearTimeout(dlgTimer);
-      dlgTimer = setTimeout(() => document.getElementById('dialogueCard').classList.remove('show'), 14000);
-      if (voiceUrl) playVoice(voiceUrl);
-    }
-
-    function triggerInteract() {
-      if (!lastInteract) return;
-      if (lastInteract.type === 'npc') {
-        const n = lastInteract.npc;
-        showDialogue(`${n.name} · ${n.role}`, n.line, n.voice);
-        playClip(n.obj, 'Jump', true);
-      } else if (lastInteract.type === 'lens') {
-        const it = lastInteract;
-        if (!prismState.aligned[it.idx]) {
-          prismState.aligned[it.idx] = true;
-          it.beam.visible = true;
-          it.ring.material.color.setHex(0x34d399);
-          it.ring.material.emissive.setHex(0x10b981);
-          playSfx('sfx_prism_beam_activate');
-          if (prismState.aligned.every(Boolean) && !prismState.solved) {
-            prismState.solved = true; keysFound++;
-            playSfx('sfx_prism_key_fanfare');
-            showDialogue('🔑 SOLAR PRISM KEY #1 UNLOCKED!', 'All 3 Sunbeam Focusing Lenses locked onto the Crystal Receiver! Return to the Grand Atrium or explore the East Escher Cathedral!', './audio/voice_glim.mp3');
-          }
-        }
-      } else if (lastInteract.type === 'gravPad') {
-        const it = lastInteract;
-        escherState.done[it.idx] = true;
-        it.pad.material.color.setHex(0x34d399);
-        it.pad.material.emissive.setHex(0x10b981);
-        playSfx('sfx_gravity_flip_whoosh');
-        if (it.gp.normal.y > 0.9) {
-          body.release();
-          playerPos.copy(it.gp.attachPos);
-        } else {
-          body.attach({ point: it.gp.attachPos.clone(), normal: it.gp.normal.clone(), climb: true });
-        }
-        if (escherState.done.every(Boolean) && !escherState.solved) {
-          escherState.solved = true; keysFound++;
-          playSfx('sfx_prism_key_fanfare');
-          showDialogue('🔑 SOLAR PRISM KEY #2 UNLOCKED!', 'You mastered the Escher Gravity-Walk Cathedral! Walk along the walls and ceiling anytime, or press R to drop back to the floor!', './audio/voice_sora.mp3');
-        }
-      } else if (lastInteract.type === 'bell') {
-        const it = lastInteract;
-        playSfx(`sfx_chime_note_${it.note}`);
-        chimeState.seq.push(it.note);
-        if (chimeState.seq.length > 4) chimeState.seq.shift();
-        if (chimeState.seq.join(',') === chimeState.target.join(',') && !chimeState.solved) {
-          chimeState.solved = true; keysFound++;
-          playSfx('sfx_prism_key_fanfare');
-          showDialogue('🔑 SOLAR PRISM KEY #3 UNLOCKED!', 'C5 → E5 → G5 → C6 resonated through the Amethyst Geode Cavern! Solar Prism Key #3 is yours!', './audio/voice_hazel.mp3');
-        }
-      }
-      document.getElementById('keysHud').textContent = `🔑 ${keysFound}/3`;
-    }
-
-    // === INPUT: KEYBOARD, POINTER DRAG, DUAL ANALOG JOYSTICKS, FULLSCREEN ===
-    window.addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (e.code === 'KeyE') triggerInteract();
-      if (e.code === 'KeyM') document.getElementById('mapModal').classList.toggle('open');
-      if (e.code === 'KeyV') toggleCam();
-      if (e.code === 'KeyC') { playableIdx = (playableIdx + 1) % PLAYABLE.length; spawnPlayer(); }
-      if (e.code === 'KeyR') { body.release(); playSfx('sfx_gravity_flip_whoosh'); }
-      if (e.code === 'KeyF') toggleFs();
-      if (e.code === 'Digit1') applyMood(1);
-      if (e.code === 'Digit2') applyMood(2);
-      if (e.code === 'Digit3') applyMood(0);
-      if (e.code === 'Space') doJump();
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') doDash();
-    });
-    window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-    let dragging = false, lx = 0, ly = 0;
-    canvas.addEventListener('pointerdown', e => { dragging = true; lx = e.clientX; ly = e.clientY; });
-    window.addEventListener('pointerup', () => { dragging = false; });
-    window.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      yaw -= (e.clientX - lx) * 0.0055;
-      pitch = Math.max(-1.42, Math.min(1.15, pitch - (e.clientY - ly) * 0.0048));
-      lx = e.clientX; ly = e.clientY;
-    });
-
-    function bindStick(baseId, knobId, vec) {
-      const base = document.getElementById(baseId), knob = document.getElementById(knobId);
-      let pid = null; const maxR = 36;
-      const upd = (cx, cy) => {
-        const r = base.getBoundingClientRect();
-        let dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-        const d = Math.hypot(dx, dy); if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
-        knob.style.transform = `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0)`;
-        vec.x = dx / maxR; vec.y = dy / maxR;
-      };
-      const rst = () => { pid = null; knob.style.transform = 'translate3d(0,0,0)'; vec.x = 0; vec.y = 0; };
-      base.addEventListener('pointerdown', e => { e.stopPropagation(); pid = e.pointerId; try { base.setPointerCapture(pid); } catch {} upd(e.clientX, e.clientY); });
-      base.addEventListener('pointermove', e => { if (e.pointerId === pid) { e.stopPropagation(); upd(e.clientX, e.clientY); } });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => base.addEventListener(ev, e => { if (e.pointerId === pid) rst(); }));
-    }
-    bindStick('joyMove', 'joyMoveKnob', joyMove);
-    bindStick('joyLook', 'joyLookKnob', joyLook);
-
-    let wantJump = false;
-    function doJump() {
-      if (body.grounded) { wantJump = true; jumpCount = 1; playSfx('sfx_jump_crystalline_hop', 0.5); if (playerObj) playClip(playerObj, 'Jump', true); }
-      else if (jumpCount < 2) { wantJump = true; jumpCount = 2; playSfx('sfx_jump_crystalline_hop', 0.65); }
-    }
-    function doDash() { dashTimer = 0.28; playSfx('sfx_gravity_flip_whoosh', 0.45); }
-    function toggleCam() {
-      camMode = camMode === 'third' ? 'first' : 'third';
-      document.getElementById('camBtn').textContent = camMode === 'third' ? '👁️ 3rd (V)' : '👁️ 1st (V)';
-      document.getElementById('reticle').style.display = camMode === 'first' ? 'flex' : 'none';
-    }
-    function toggleFs() {
-      const el = document.documentElement;
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
-      else (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
-    }
-
-    document.getElementById('mapBtn').onclick = () => document.getElementById('mapModal').classList.toggle('open');
-    document.getElementById('closeMapBtn').onclick = () => document.getElementById('mapModal').classList.remove('open');
-    document.getElementById('moodBtn').onclick = () => applyMood(moodIdx + 1);
-    document.getElementById('camBtn').onclick = toggleCam;
-    document.getElementById('charBtn').onclick = () => { playableIdx = (playableIdx + 1) % PLAYABLE.length; spawnPlayer(); };
-    document.getElementById('floorBtn').onclick = () => { body.release(); playSfx('sfx_gravity_flip_whoosh'); };
-    document.getElementById('telBtn').onclick = () => document.getElementById('telemetryPanel').classList.toggle('open');
-    document.getElementById('fsBtn').onclick = toggleFs;
-    document.getElementById('interactActBtn').onclick = triggerInteract;
-    document.getElementById('closeDlgBtn').onclick = () => document.getElementById('dialogueCard').classList.remove('show');
-    document.getElementById('jumpBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doJump(); });
-    document.getElementById('dashBtn').addEventListener('pointerdown', e => { e.stopPropagation(); doDash(); });
-
-    const onResize = () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight, false); };
-    window.addEventListener('resize', onResize);
-    document.addEventListener('fullscreenchange', () => setTimeout(onResize, 80));
-
-    // === MAIN 60FPS MOONSKAI v1.16-r04 GAME LOOP ===
-    const clock = new THREE.Clock();
-    let started = false;
-
-    function tick() {
-      requestAnimationFrame(tick);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const t = clock.elapsedTime;
-
-      // Right Stick Look (unlocked all the way up to Polaris!)
-      if (Math.abs(joyLook.x) > 0.05 || Math.abs(joyLook.y) > 0.05) {
-        yaw -= joyLook.x * 2.3 * dt;
-        pitch = Math.max(-1.42, Math.min(1.15, pitch - joyLook.y * 1.7 * dt));
-      }
-
-      // Movement Vector in Player Surface Frame (Moonskai surface_traversal!)
-      const kbF = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-      const kbS = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
-      const fwd = Math.max(-1, Math.min(1, kbF - joyMove.y));
-      const str = Math.max(-1, Math.min(1, kbS + joyMove.x));
-      const mag = Math.min(1, Math.hypot(fwd, str));
-      if (dashTimer > 0) dashTimer -= dt;
-      const moveSpeed = dashTimer > 0 ? 14.5 : (mag > 0.85 ? 8.2 : 5.6);
-
-      const localMove = new THREE.Vector3(
-        str * Math.cos(yaw) - fwd * Math.sin(yaw),
-        0,
-        -fwd * Math.cos(yaw) - str * Math.sin(yaw)
-      );
-      if (started) {
-        body.tick(dt, localMove, moveSpeed, true, wantJump, { gravity: 20, fallGravity: 22, jumpSpeed: 8.6 });
-        wantJump = false;
-        if (body.grounded) jumpCount = 0;
-      }
-
-      // Smoothly slerp visual gravity frame to surface normal!
-      visualFrame.slerp(body.frame, Math.min(1, dt * 10));
-      const onWallOrCeil = body.up.y < 0.82;
-      document.getElementById('floorBtn').style.display = onWallOrCeil ? 'inline-block' : 'none';
-
-      // Update Player Mesh & Animation
-      if (playerObj) {
-        playerHolder.position.copy(playerPos);
-        playerHolder.quaternion.copy(visualFrame);
-        if (mag > 0.08) {
-          const localHeading = Math.atan2(localMove.x, localMove.z);
-          playerObj.root.rotation.y = localHeading;
-          playClip(playerObj, dashTimer > 0 || mag > 0.85 ? 'Run' : 'Walk');
-        } else if (body.grounded) {
-          playClip(playerObj, 'Idle');
-        }
-        playerHolder.visible = (camMode === 'third');
-        playerObj.mixer.update(dt);
-      }
-
-      // Update Camera via Moonskai surface_traversal updateSurfaceCamera!
-      updateSurfaceCamera(THREE, camera, surfaceField, {
-        position: playerPos, up: body.up, visualFrame, yaw, pitch,
-        distance: camMode === 'first' ? 0 : 4.4, eyeHeight: 1.52
-      });
-
-      // Update Walking NPCs + Zero Overlap Separation + Moonskai character_attention Gaze!
-      let nearBest = null, nearDist = 99;
-      for (const n of npcs) {
-        const dP = playerPos.distanceTo(n.pos);
-        if (dP < 3.4 && dP < nearDist) { nearDist = dP; nearBest = { type: 'npc', npc: n, label: `💬 Talk to ${n.name} (${n.role})` }; }
-        if (dP < 2.6) {
-          const face = Math.atan2(playerPos.x - n.pos.x, playerPos.z - n.pos.z);
-          let dy = face - n.yaw; while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
-          n.yaw += dy * Math.min(1, dt * 6);
-          playClip(n.obj, 'Idle');
-          n.gaze.setTarget([playerPos.x - n.pos.x, 0.2, Math.max(0.2, dP)]);
-        } else if (n.wait > 0) {
-          n.wait -= dt;
-          playClip(n.obj, 'Idle');
-        } else {
-          const wp = n.waypoints[n.wpIdx % n.waypoints.length];
-          const dx = wp.x - n.pos.x, dz = wp.z - n.pos.z, wd = Math.hypot(dx, dz);
-          if (wd < 0.35) { n.wpIdx = (n.wpIdx + 1) % n.waypoints.length; n.wait = 1.8 + Math.random() * 2; playClip(n.obj, 'Idle'); }
-          else {
-            const st = Math.min(wd, 1.55 * dt);
-            n.pos.x += dx / wd * st; n.pos.z += dz / wd * st;
-            const mv = Math.atan2(dx, dz);
-            let dy = mv - n.yaw; while (dy > Math.PI) dy -= Math.PI*2; while (dy < -Math.PI) dy += Math.PI*2;
-            n.yaw += dy * Math.min(1, dt * 7);
-            playClip(n.obj, 'Walk');
-          }
-        }
-        // Anti-overlap radial push against player
-        const dxp = playerPos.x - n.pos.x, dzp = playerPos.z - n.pos.z, dp2 = Math.hypot(dxp, dzp);
-        if (Math.abs(playerPos.y - n.pos.y) < 1.5 && dp2 < 1.15 && dp2 > 0.001) {
-          const push = (1.15 - dp2) * 0.65;
-          playerPos.x += dxp / dp2 * push; playerPos.z += dzp / dp2 * push;
-        }
-        n.gaze.update(dt);
-        n.obj.root.position.copy(n.pos);
-        n.obj.root.rotation.y = n.yaw;
-        n.obj.mixer.update(dt);
-      }
-
-      // Check Apparatus Interactables
-      for (const it of interactables) {
-        const d = playerPos.distanceTo(it.pos);
-        if (d < it.radius && d < nearDist) { nearDist = d; nearBest = it; }
-      }
-      lastInteract = nearBest;
-      const pr = document.getElementById('interactPrompt');
-      if (nearBest) {
-        document.getElementById('interactText').textContent = nearBest.label;
-        pr.classList.add('show');
-      } else pr.classList.remove('show');
-
-      // Collect Radiant Shards
-      for (const sh of shards) {
-        if (!sh.collected && playerPos.distanceTo(sh.pos) < 1.65) {
-          sh.collected = true; sh.obj.visible = false; shardsFound++;
-          document.getElementById('shardsHud').textContent = `💎 ${shardsFound}`;
-          playSfx('sfx_crystal_pickup_chime');
-        }
-      }
-
-      // Animate Astrolabes, Shards, Polaris, Shooting Star & Dreamscape Butterflies!
-      for (const a of animated) {
-        if (a.type === 'astro') { a.obj.rotation.y = t * 0.22; a.obj.children.forEach((c, i) => { c.rotation.x += dt * (0.2 + i * 0.12); }); }
-        else if (a.type === 'float') { a.obj.position.y = a.baseY + Math.sin(t * 2.1 * a.spd) * 0.16; a.obj.rotation.y += dt * a.spd; }
-      }
-      dreamButterflies.forEach(b => {
-        const p = sampleDreamButterfly(b.spec, t + b.phase);
-        if (p) { b.obj.position.set(-33 + (p.x || 0), 1.8 + (p.y || 0), 34 + (p.z || 0)); b.obj.rotation.y = t * 1.4 + b.phase; }
-      });
-      polarisGrp.lookAt(camera.position);
-      meteorTimer -= dt;
-      if (meteorTimer <= 0) { meteorTimer = 7 + Math.random() * 6; meteor.userData.life = 1.0; meteor.position.set(-60, 115, -120); }
-      if (meteor.userData.life > 0) {
-        meteor.userData.life -= dt * 1.1; meteor.position.x += dt * 90; meteor.position.y -= dt * 28;
-        meteor.material.opacity = Math.max(0, Math.sin(meteor.userData.life * Math.PI));
-      } else meteor.material.opacity = 0;
-
-      // Update Wing Name, Compass & Live Moonskai v1.16 Telemetry
-      let wName = 'Grand Atrium Hub';
-      if (playerPos.z < -22) wName = 'Prism Light-Beam Gallery (North)';
-      else if (playerPos.x > 22 && playerPos.z < 18) wName = 'Escher Gravity-Walk Cathedral (East)';
-      else if (playerPos.x < -22 && playerPos.z < 18) wName = 'Acoustic Geode Chime Hall (West)';
-      else if (playerPos.x < -16 && playerPos.z >= 18) wName = 'Botanical Dreamscape Tea House (SW)';
-      else if (playerPos.x > 16 && playerPos.z >= 18) wName = 'Clockwork Polaris Observatory (SE)';
-      document.getElementById('wingName').textContent = wName;
-      const deg = Math.round((((-yaw * 180 / Math.PI) % 360) + 360) % 360);
-      const dirs = ['N','NE','E','SE','S','SW','W','NW'];
-      document.getElementById('compassHud').textContent = `${dirs[Math.round(deg/45)%8]} ${deg}°`;
-
-      const tel = document.getElementById('telemetryPanel');
-      if (tel.classList.contains('open')) {
-        tel.innerHTML =
-          `<b>MOONSKAI v1.16-r04 LIVE TELEMETRY (15 ESM MODULES)</b><br>` +
-          `surface_traversal: ${surfaceField.size} meshes · up=(${body.up.x.toFixed(2)},${body.up.y.toFixed(2)},${body.up.z.toFixed(2)}) · grounded=${body.grounded}<br>` +
-          `optical_logic: ${prismState.aligned.filter(Boolean).length}/3 beams locked · dreamscape: ${(dreamLayout.flowers||[]).length} flora / ${dreamButterflies.length} butterflies<br>` +
-          `npc + attention: ${npcs.length} clean R08–R10 actors active · shards=${shardsFound} · keys=${keysFound}/3`;
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    setLoad(100, 'Ready — 15 Moonskai v1.16-r04 modules & 6 Escher wings online!');
-    const enterBtn = document.getElementById('enterBtn');
-    enterBtn.style.display = 'inline-block';
-    enterBtn.onclick = () => {
-      started = true;
-      document.getElementById('splash').style.display = 'none';
-      playSfx('sfx_portal_shimmer_enter');
-    };
-    tick();
-    if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
-  </script>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
