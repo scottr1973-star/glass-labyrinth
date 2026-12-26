@@ -102,6 +102,16 @@ function updateHudCounters() {
 
 async function boot() {
   loadSave();
+  // v11.3 Hard Splash-Screen Failsafe: never stay stuck on loading screen
+  let _splashHidden = false;
+  const hideSplashNow = () => {
+    if (_splashHidden) return;
+    _splashHidden = true;
+    document.getElementById('loading-screen')?.classList.add('hud-hidden');
+    document.getElementById('hud-top')?.classList.remove('hud-hidden');
+    document.getElementById('controls-bar')?.classList.remove('hud-hidden');
+  };
+  setTimeout(hideSplashNow, 5500);
 
   const canvas = document.getElementById('gl-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -130,17 +140,8 @@ async function boot() {
     sun.shadow.bias = -0.0005;
   }
 
-  // Post-processing: Selective UnrealBloomPass for radiant crystals, stained glass, and sunbeams
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.24, // strength
-    0.55, // radius
-    0.88  // threshold
-  );
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
+  // v11.3 Direct-Render Zero-Freeze Mode: skip unused EffectComposer GPU framebuffers completely
+  const bloomPass = { enabled: false, strength: 0, radius: 0, threshold: 1 };
 
   // Moonskai Engine v0.4 — Quality Scaler, Camera Director, GPU VFX, Quests
   const quality = createQualityScaler(renderer, bloomPass);
@@ -577,34 +578,58 @@ async function boot() {
   const spiralDim = { update() { return false; } };
 
     // GL-D09 Adventure Expansion: All 6 Grandkids R06+ Upgrade, Continuous Mirror Aim, Inverted Kingdom & Gravity-Flip Jump
-  const grandkidsUpgrade = installGrandkidsUpgrade({
+  let grandkidsUpgrade = { update() {}, registerNpc() {} };
+  try { grandkidsUpgrade = installGrandkidsUpgrade({
     THREE, scene, friends: npcInstances, player, audio, state, openDialogue, closeDialogue, toggleWingModal
-  });
+  }); } catch (e) { console.warn("GrandkidsUpgrade warn:", e); }
 
-  // Stream remaining 21 NPCs (including the other 4 Grandkids) smoothly in background batches of 2
-  (async () => {
-    for (let i = 0; i < backgroundSpecs.length; i += 2) {
-      const batch = backgroundSpecs.slice(i, i + 2);
-      const results = await Promise.allSettled(batch.map((sp) => spawnOneNpc(sp)));
-      for (const r of results) {
-        if (r.status === 'fulfilled' && r.value) {
-          grandkidsUpgrade.registerNpc?.(r.value);
-        }
-      }
-      await new Promise((res) => setTimeout(res, 120));
+  // v11.3 Zero-Freeze Streaming:
+  // 1) Load the other 4 Grandkids gently 1-by-1 AFTER gameplay is smoothly running (2.5s delay, 500ms gap)
+  // 2) Load the remaining 17 wing NPCs ONLY when the player walks within 42m of them (1 at a time!)
+  const otherGrandkids = backgroundSpecs.filter((sp) => grandkidRest.has(sp.id));
+  const lazyWingSpecs = backgroundSpecs.filter((sp) => !grandkidRest.has(sp.id));
+  const spawnedLazyIds = new Set();
+  let lazyBusy = false;
+
+  setTimeout(async () => {
+    for (const sp of otherGrandkids) {
+      const entry = await spawnOneNpc(sp);
+      if (entry) grandkidsUpgrade?.registerNpc?.(entry);
+      await new Promise((res) => setTimeout(res, 500));
     }
-  })();
+  }, 2500);
+
+  function pumpProximityNpcs(pPos) {
+    if (lazyBusy || lazyWingSpecs.length === 0) return;
+    for (const sp of lazyWingSpecs) {
+      if (spawnedLazyIds.has(sp.id)) continue;
+      const dx = pPos.x - sp.position[0];
+      const dz = pPos.z - sp.position[2];
+      if (dx * dx + dz * dz < 42 * 42) {
+        spawnedLazyIds.add(sp.id);
+        lazyBusy = true;
+        spawnOneNpc(sp).then((entry) => {
+          if (entry) grandkidsUpgrade?.registerNpc?.(entry);
+        }).finally(() => {
+          setTimeout(() => { lazyBusy = false; }, 350);
+        });
+        break;
+      }
+    }
+  }
   mirrorController = createMirrorController({
     THREE, world, audio, vfx, quests, director, showToast, unlockPrismKey
   });
-  const invertedKingdom = installInvertedKingdom({
+  let invertedKingdom = { update() {} };
+  try { invertedKingdom = installInvertedKingdom({
     THREE, scene, world, streamer: worldStreamer, player, audio, vfx, showToast, toggleWingModal, closeDialogue
-  });
+  }); } catch (e) { console.warn("InvertedKingdom warn:", e); }
 
     // GL-D10 Release Polish: 3rd-person framing, mobile dual-joystick & Flip button, fullscreen, prismatic stardust
-  const releasePolish = installReleasePolish({
+  let releasePolish = { update() {} };
+  try { releasePolish = installReleasePolish({
     THREE, scene, renderer, player, invertedKingdom, audio, toggleWingModal, closeDialogue
-  });
+  }); } catch (e) { console.warn("ReleasePolish warn:", e); }
 
     const clock = new THREE.Clock();
   const promptEl = document.getElementById('interact-prompt');
@@ -656,6 +681,7 @@ async function boot() {
     motes.rotation.y = elapsed * 0.015;
 
     const pPos = player.root.position;
+    pumpProximityNpcs(pPos);
     const currentWingName = world.getWingName(pPos.x, pPos.z);
     wingBanner.textContent = currentWingName;
     audio.setRoom(currentWingName);
@@ -732,9 +758,7 @@ async function boot() {
 
     if (!animate._revealed) {
       animate._revealed = true;
-      document.getElementById('loading-screen')?.classList.add('hud-hidden');
-      document.getElementById('hud-top')?.classList.remove('hud-hidden');
-      document.getElementById('controls-bar')?.classList.remove('hud-hidden');
+      hideSplashNow();
     }
   }
 
