@@ -1,10 +1,10 @@
 /**
- * GL-D10 Release Polish (Evergreen Public Build)
- * - 3rd-person camera framing & smooth zoom calibration
- * - Dedicated mobile Gravity-Flip touch button + quick Fullscreen toggle
+ * Glass Labyrinth v11.0 — Release Polish
+ * - Clean 3rd-person camera framing & smooth wheel zoom
+ * - Mobile Gravity-Flip touch button + Quick Fullscreen + 1-Tap Photo Mode HUD Toggle (H)
  * - Mobile high-DPI pixel-ratio cap for silky 60 FPS on phones/tablets
- * - Subtle floating prismatic stardust motes around the player
- * - Adds Spiral Alcove & Inverted Kingdom cards into the Wing Fast-Travel Modal
+ * - Subtle floating prismatic stardust motes around Glim
+ * - Adds Inverted Kingdom Sky Isles card into #wing-modal (no headache-inducing Tie-Dye Spiral)
  */
 
 export function installReleasePolish({
@@ -17,75 +17,69 @@ export function installReleasePolish({
   toggleWingModal,
   closeDialogue,
 }) {
-  // 1. Mobile / High-DPI Performance Guard (cap pixelRatio so phones stay 60fps)
+  // 1. Mobile / High-DPI Performance Guard
   if (renderer && typeof renderer.setPixelRatio === 'function') {
     const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches;
     const maxDpr = isTouch ? 1.5 : 1.75;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   }
 
-  // 2. Improved 3rd-Person Camera Framing (heroic distance + smooth wheel zoom)
+  // 2. Heroic 3rd-Person Camera Framing
   if (player) {
-    if (typeof player.camDist === 'number') {
-      player.camDist = Math.max(player.camDist, 5.4);
-    } else {
-      player.camDist = 5.4;
-    }
-    if (typeof player.camPitch === 'number' && Math.abs(player.camPitch) < 0.05) {
-      player.camPitch = -0.22;
-    }
-
-    window.addEventListener(
-      'wheel',
-      (e) => {
-        if (player.blocked || player.firstPerson) return;
-        player.camDist = Math.min(8.2, Math.max(3.6, player.camDist + e.deltaY * 0.0028));
-      },
-      { passive: true }
-    );
+    player.camDist = 6.8;
+    player.camPitch = 0.28;
   }
 
   // 3. Dedicated Mobile "Flip" Touch Button inside #touch-controls .touch-btns
-  const touchBtns = document.querySelector('#touch-controls .touch-btns');
-  if (touchBtns && !document.getElementById('touch-flip')) {
-    const flipTouch = document.createElement('button');
-    flipTouch.id = 'touch-flip';
-    flipTouch.textContent = 'Flip';
-    flipTouch.setAttribute('aria-label', 'Gravity Flip Jump');
+  const flipTouch = document.getElementById('touch-flip');
+  if (flipTouch) {
     flipTouch.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
+      audio?.unlock?.();
       invertedKingdom?.triggerGravityFlipJump?.();
     });
-    touchBtns.appendChild(flipTouch);
   }
 
-  // 4. Quick Fullscreen Button in Top-Right HUD (next to Menu)
-  const menuEl = document.getElementById('rose-menu');
-  if (menuEl && menuEl.parentElement && document.fullscreenEnabled && !document.getElementById('btn-full-quick')) {
-    const fsBtn = document.createElement('button');
-    fsBtn.id = 'btn-full-quick';
-    fsBtn.className = 'icon-btn';
-    fsBtn.title = 'Toggle Fullscreen';
-    fsBtn.textContent = '⛶';
-    fsBtn.onclick = async () => {
-      try {
-        if (document.fullscreenElement) {
-          await document.exitFullscreen();
-        } else {
-          await document.documentElement.requestFullscreen();
-        }
-      } catch {
-        // Ignore user-gesture blocks cleanly
-      }
-    };
-    document.addEventListener('fullscreenchange', () => {
-      fsBtn.textContent = document.fullscreenElement ? '✕⛶' : '⛶';
-    });
-    menuEl.parentElement.insertBefore(fsBtn, menuEl);
+  // 4. Quick Fullscreen Button
+  const fsBtn = document.getElementById('btn-full-quick');
+  if (fsBtn) {
+    if (!document.fullscreenEnabled) {
+      fsBtn.style.display = 'none';
+    } else {
+      fsBtn.onclick = async () => {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch {}
+      };
+      document.addEventListener('fullscreenchange', () => {
+        fsBtn.textContent = document.fullscreenElement ? '✕⛶' : '⛶';
+      });
+    }
   }
 
-  // 5. Add Inverted Kingdom & Secret Tie-Dye Spiral Alcove cards to #wing-modal
+  // 5. 1-Tap Photo Mode HUD Toggle (Button + H Key)
+  let hudHiddenForPhoto = false;
+  const hudTop = document.getElementById('hud-top');
+  const controlsBar = document.getElementById('controls-bar');
+  const btnHudToggle = document.getElementById('btn-hud-toggle');
+  const btnHudRestore = document.getElementById('btn-hud-restore');
+
+  function setPhotoMode(hide) {
+    hudHiddenForPhoto = hide;
+    if (hudTop) hudTop.classList.toggle('hud-hidden', hide);
+    if (controlsBar) controlsBar.classList.toggle('hud-hidden', hide);
+    if (btnHudRestore) btnHudRestore.classList.toggle('hud-hidden', !hide);
+  }
+
+  if (btnHudToggle) btnHudToggle.onclick = () => setPhotoMode(true);
+  if (btnHudRestore) btnHudRestore.onclick = () => setPhotoMode(false);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyH') setPhotoMode(!hudHiddenForPhoto);
+  });
+
+  // 6. Add Inverted Kingdom Sky Isles card to #wing-modal
   const wingGrid = document.querySelector('#wing-modal .wing-grid');
   if (wingGrid && !document.getElementById('wing-card-inverted')) {
     const invCard = document.createElement('button');
@@ -100,28 +94,9 @@ export function installReleasePolish({
       invertedKingdom?.enterInvertedKingdom?.();
     };
     wingGrid.appendChild(invCard);
-
-    const spiralCard = document.createElement('button');
-    spiralCard.id = 'wing-card-spiral';
-    spiralCard.className = 'wing-btn';
-    spiralCard.innerHTML =
-      '<strong>Tie-Dye Spiral Alcove</strong><span>Atrium Mystery Wall • Step Inside to Explore</span>';
-    spiralCard.onclick = () => {
-      toggleWingModal?.(false);
-      closeDialogue?.();
-      audio?.unlock?.();
-      if (invertedKingdom?.isActive?.()) {
-        invertedKingdom.returnToLabyrinth().then(() => {
-          player.teleport(new THREE.Vector3(0, 1.0, 11.2), 0);
-        });
-      } else {
-        player.teleport(new THREE.Vector3(0, 1.0, 11.2), 0);
-      }
-    };
-    wingGrid.appendChild(spiralCard);
   }
 
-  // 6. Lightweight Floating Prismatic Stardust Motes (160 GPU Points — <0.1ms/frame)
+  // 7. Lightweight Floating Prismatic Stardust Motes
   const COUNT = 160;
   const positions = new Float32Array(COUNT * 3);
   const colors = new Float32Array(COUNT * 3);
@@ -152,7 +127,7 @@ export function installReleasePolish({
     size: 0.14,
     vertexColors: true,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.62,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });

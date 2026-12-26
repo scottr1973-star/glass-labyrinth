@@ -5,9 +5,9 @@
  */
 
 export const STUDIO_PRESETS = {
-  sunlit: { bg: 0x86c8ee, fog: 0xa7d8f0, fogDensity: 0.011, hemiSky: 0xe0f7ff, hemiGnd: 0x3b4d71, sun: 0xfff6e5, sunInt: 1.35, fill: 0x38bdf8, exposure: 1.15 },
-  sunset: { bg: 0xd97b66, fog: 0xe69f80, fogDensity: 0.012, hemiSky: 0xffd5b8, hemiGnd: 0x3d234a, sun: 0xffb36b, sunInt: 1.45, fill: 0xf472b6, exposure: 1.12 },
-  moonlit: { bg: 0x0b1630, fog: 0x102042, fogDensity: 0.014, hemiSky: 0x7dd3fc, hemiGnd: 0x1e1b4b, sun: 0x93c5fd, sunInt: 0.95, fill: 0x818cf8, exposure: 1.25 },
+  sunlit: { bg: 0x4fa3e3, fog: 0x7abcf0, fogDensity: 0.0022, hemiSky: 0xdff5ff, hemiGnd: 0x3b4d71, sun: 0xfff5e0, sunInt: 1.25, fill: 0x38bdf8, exposure: 1.02 },
+  sunset: { bg: 0xd97b66, fog: 0xd98a72, fogDensity: 0.0048, hemiSky: 0xffd5b8, hemiGnd: 0x3d234a, sun: 0xffb36b, sunInt: 1.32, fill: 0xf472b6, exposure: 1.02 },
+  moonlit: { bg: 0x0b1630, fog: 0x102042, fogDensity: 0.0055, hemiSky: 0x7dd3fc, hemiGnd: 0x1e1b4b, sun: 0x93c5fd, sunInt: 0.95, fill: 0x818cf8, exposure: 1.12 },
   industrial: { bg: 0x111827, fog: 0x1f2937, fogDensity: 0.016, hemiSky: 0x94a3b8, hemiGnd: 0x0f172a, sun: 0xfde68a, sunInt: 1.25, fill: 0x22c55e, exposure: 1.08 }
 };
 

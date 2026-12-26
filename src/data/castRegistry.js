@@ -7,7 +7,7 @@ export const PLAYER_SPEC = {
   id: 'GL_CREATURE_001_GLIM_V5',
   name: 'Glim',
   role: 'Prism-Fox Gecko (Protagonist)',
-  glb: './assets/characters/GL_CREATURE_001_GLIM_V5_LOD0.glb',
+  glb: './assets/characters/GL_CREATURE_001_GLIM_R08.glb',
   scale: 1.0,
   voices: {
     greeting: './assets/voices/gl05_glim_01_greeting.wav',
@@ -21,7 +21,7 @@ export const COMPANION_SPEC = {
   id: 'GL_CHAR_003_PIP_V5',
   name: 'Pip',
   role: 'Prism Sprite Companion',
-  glb: './assets/characters/GL_CHAR_003_PIP_V5_LOD0.glb',
+  glb: './assets/characters/GL_CHAR_003_PIP_R08.glb',
   scale: 0.55,
   voices: {
     greeting: './assets/voices/gl03_pip_01_greeting.wav',
@@ -38,10 +38,10 @@ export const NPC_CAST = [
     name: 'Lyra',
     role: 'Grand Atrium Guide',
     wing: 'atrium',
-    position: [-5.5, 0, -5.5],
-    rotationY: 0.7,
+    position: [-8.6, 0, -6.2],
+    rotationY: 0.75,
     scale: 1.0,
-    glb: './assets/characters/GL_CHAR_001_LYRA_V5_LOD0.glb',
+    glb: './assets/characters/GL_CHAR_001_LYRA_R08.glb',
     voices: {
       greeting: './assets/voices/gl01_lyra_01_greeting.wav',
       hint: './assets/voices/gl01_lyra_02_hint.wav',
@@ -60,10 +60,10 @@ export const NPC_CAST = [
     name: 'Orion',
     role: 'Clockwork Architect',
     wing: 'atrium',
-    position: [6.2, 0, -5.0],
-    rotationY: -0.8,
+    position: [8.6, 0, -6.2],
+    rotationY: -0.75,
     scale: 1.02,
-    glb: './assets/characters/GL_CHAR_002_ORION_V5_LOD0.glb',
+    glb: './assets/characters/GL_CHAR_002_ORION_R08.glb',
     voices: {
       greeting: './assets/voices/gl02_orion_01_greeting.wav',
       hint: './assets/voices/gl02_orion_02_hint.wav',
@@ -126,8 +126,8 @@ export const NPC_CAST = [
     name: 'Captain Octavius',
     role: 'Brass-Compass Navigator',
     wing: 'atrium',
-    position: [0.0, 0, 10.5],
-    rotationY: 3.14,
+    position: [11.2, 0, 0.8],
+    rotationY: -1.6,
     scale: 1.05,
     glb: './assets/characters/GL_CREATURE_014_COMPASS_OCTOPUS_V5_LOD0.glb',
     voices: {
@@ -335,7 +335,7 @@ export const NPC_CAST = [
     position: [-30.0, 0, 31.0],
     rotationY: 2.4,
     scale: 1.0,
-    glb: './assets/characters/GL_CHAR_004_SORA_V5_LOD0.glb',
+    glb: './assets/characters/GL_CHAR_004_SORA_R08.glb',
     voices: {
       greeting: './assets/voices/gl04_sora_01_greeting.wav',
       hint: './assets/voices/gl04_sora_02_hint.wav',
@@ -416,5 +416,128 @@ export const NPC_CAST = [
       discovery: 'THE SANDS OF LIGHT FLOW FREE! You have restored the entire Glass Labyrinth!',
       banter: 'Time sparkles gently beneath this celestial dome.'
     }
+  },
+
+  // --- THE 6 GRANDKIDS (Kylie R06 + 5 R09 CrispDetail Animal Cast) ---
+  {
+    id: 'kylie_kangaroo',
+    name: 'Kylie Kangaroo',
+    role: 'Starway Hopper & Rainbow Scout',
+    wing: 'atrium',
+    position: [-4.5, 0, -2.6],
+    rotationY: 0.45,
+    scale: 1.0,
+    glb: './assets/grandkids/models/kylie_kangaroo_r06.glb',
+    lines: {
+      greeting: "Hi! I'm Kylie! Ready to hop across the Upside-Down Starway and chase rainbows?",
+      banter: "Try pressing G or tapping Flip to walk on the Inverted Kingdom ceiling!",
+      discovery: "Awesome! Look how the whole Grand Atrium shimmers when you collect Radiant Shards!"
+    },
+    voices: {
+      greeting: './assets/grandkids/voices/kylie_kangaroo_greet.mp3',
+      banter: './assets/grandkids/voices/kylie_kangaroo_power.mp3',
+      discovery: './assets/grandkids/voices/kylie_kangaroo_celebrate.mp3'
+    }
+  },
+  {
+    id: 'jaxsun_rabbit',
+    name: 'Jaxsun Rabbit',
+    role: 'Clockwork Vault Inventor',
+    wing: 'atrium',
+    position: [4.5, 0, -2.6],
+    rotationY: -0.45,
+    scale: 1.0,
+    glb: './assets/grandkids/models/jaxsun_rabbit_r09.glb',
+    lines: {
+      greeting: "Hey there! I'm Jaxsun! I've been tuning the brass astrolabes and secret portals!",
+      banter: "Look up at the rotating brass astrolabe and the Grand Prism Monument—all 3 keys power it up!",
+      discovery: "Whoa, nice find! Every Solar Prism Key powers up the Grand Atrium!"
+    },
+    voices: {
+      greeting: './assets/grandkids/voices/jaxsun_rabbit_greet.mp3',
+      banter: './assets/grandkids/voices/jaxsun_rabbit_power.mp3',
+      discovery: './assets/grandkids/voices/jaxsun_rabbit_celebrate.mp3'
+    }
+  },
+  {
+    id: 'grace_lynn_goose',
+    name: 'Grace Lynn Goose',
+    role: 'Sunbeam Mirror Navigator',
+    wing: 'prism',
+    position: [-3.8, 0, -31.5],
+    rotationY: 0.4,
+    scale: 1.0,
+    glb: './assets/grandkids/models/grace_lynn_goose_r09.glb',
+    lines: {
+      greeting: "Welcome to the Hall of Prisms! I'm Grace Lynn—let's bounce the golden sunbeams!",
+      banter: "Rotate the crystal mirrors toward the receiver to unlock the Prism Key!",
+      discovery: "Hooray! That sunbeam lit up the whole corridor!"
+    },
+    voices: {
+      greeting: './assets/grandkids/voices/grace_lynn_goose_greet.mp3',
+      banter: './assets/grandkids/voices/grace_lynn_goose_power.mp3',
+      discovery: './assets/grandkids/voices/grace_lynn_goose_celebrate.mp3'
+    }
+  },
+  {
+    id: 'hazel_hedgehog',
+    name: 'Hazel Hedgehog',
+    role: 'Singing Crystal Clock Keeper',
+    wing: 'chime',
+    position: [-33.0, 0, 3.8],
+    rotationY: 1.4,
+    scale: 1.0,
+    glb: './assets/grandkids/models/hazel_hedgehog_r09.glb',
+    lines: {
+      greeting: "Hi friend! I'm Hazel! Listen closely to the crystal wind chimes in the garden!",
+      banter: "Each crystal bell sings its own note—play them in order for a surprise!",
+      discovery: "Yay! That melody made the whole Crystal Conservatory sparkle!"
+    },
+    voices: {
+      greeting: './assets/grandkids/voices/hazel_hedgehog_greet.mp3',
+      banter: './assets/grandkids/voices/hazel_hedgehog_power.mp3',
+      discovery: './assets/grandkids/voices/hazel_hedgehog_celebrate.mp3'
+    }
+  },
+  {
+    id: 'skyler_swan',
+    name: 'Skyler Swan',
+    role: 'Whispering Prism Pond Guardian',
+    wing: 'gravity',
+    position: [33.5, 0, -3.5],
+    rotationY: -1.4,
+    scale: 1.0,
+    glb: './assets/grandkids/models/skyler_swan_r09.glb',
+    lines: {
+      greeting: "Hello! I'm Skyler! Watch how the Escher stairs twist around the starlight!",
+      banter: "Step on the gravity pads or flip upside-down to glide across the upper walkways!",
+      discovery: "Graceful landing! You're a natural gravity explorer!"
+    },
+    voices: {
+      greeting: './assets/grandkids/voices/skyler_swan_greet.mp3',
+      banter: './assets/grandkids/voices/skyler_swan_power.mp3',
+      discovery: './assets/grandkids/voices/skyler_swan_celebrate.mp3'
+    }
+  },
+  {
+    id: 'everly_emu',
+    name: 'Everly Emu',
+    role: 'Rainbow Bridge Sprinter',
+    wing: 'botanical',
+    position: [-27.5, 0, 29.5],
+    rotationY: 2.2,
+    scale: 1.0,
+    glb: './assets/grandkids/models/everly_emu_r09.glb',
+    lines: {
+      greeting: "Hi! I'm Everly! Ready to dash through the glowing rainbow glasshouse?",
+      banter: "Hold Shift to sprint and catch all the fluttering Kaleidoscope Butterflies!",
+      discovery: "Woohoo! Look at all those rainbow colors!"
+    },
+    voices: {
+      greeting: './assets/grandkids/voices/everly_emu_greet.mp3',
+      banter: './assets/grandkids/voices/everly_emu_power.mp3',
+      discovery: './assets/grandkids/voices/everly_emu_celebrate.mp3'
+    }
   }
+
 ];

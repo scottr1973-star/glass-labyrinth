@@ -1,6 +1,7 @@
 /**
- * Glim Player Controller + Pip Companion + 3D Gravity-Walk
- * Uses real rigged MCE V5 GLBs (GL_CREATURE_001_GLIM_V5_LOD0 + GL_CHAR_003_PIP_V5_LOD0).
+ * Glim Player Controller + Pip Companion + 3D Gravity-Walk + Dual-Joystick Touch Controls
+ * Full vertical camera look (look all the way up at domes/sky & down across wings)
+ * Uses real rigged R08 GLBs (GL_CREATURE_001_GLIM_R08 + GL_CHAR_003_PIP_R08).
  */
 import * as THREE from 'three';
 import { PLAYER_SPEC, COMPANION_SPEC } from '../data/castRegistry.js';
@@ -12,6 +13,9 @@ export const AURA_COLORS = {
   emerald: 0x52f59f
 };
 
+const MIN_CAM_PITCH = -1.18; // Look all the way up at the cathedral dome & sky!
+const MAX_CAM_PITCH = 1.15;  // Look down over the marble floor & wings
+
 export class GlimController {
   constructor(scene, camera, charEngine, audio) {
     this.scene = scene;
@@ -20,7 +24,7 @@ export class GlimController {
     this.audio = audio;
 
     this.root = new THREE.Group();
-    this.root.position.set(0, 0, 5.5);
+    this.root.position.set(0, 0, 7.6);
     scene.add(this.root);
 
     this.modelPivot = new THREE.Group();
@@ -40,8 +44,8 @@ export class GlimController {
     this.velocity = new THREE.Vector3();
     this.facingYaw = Math.PI;
     this.camYaw = 0;
-    this.camPitch = 0.34;
-    this.camDist = 7.4;
+    this.camPitch = 0.22;
+    this.camDist = 6.8;
     this.onGround = true;
     this.stepTimer = 0;
 
@@ -50,9 +54,11 @@ export class GlimController {
     this.targetQuat = new THREE.Quaternion();
     this.currentQuat = new THREE.Quaternion();
 
-    // Input state
+    // Input state (Keyboard + Dual Virtual Joysticks)
     this.keys = new Set();
     this.touchMove = { x: 0, y: 0 };
+    this.touchLook = { x: 0, y: 0 };
+    this.touchSprint = false;
     this.isDragging = false;
     this.lastPointer = { x: 0, y: 0 };
 
@@ -74,6 +80,62 @@ export class GlimController {
     this.pipAnchor.position.copy(this.root.position).add(new THREE.Vector3(1.5, 2.2, 0.8));
   }
 
+  _bindVirtualStick(zoneId, knobId, outVec) {
+    const zone = document.getElementById(zoneId);
+    const knob = document.getElementById(knobId);
+    if (!zone || !knob) return;
+
+    let activeId = null;
+    let origin = null;
+
+    const reset = () => {
+      activeId = null;
+      origin = null;
+      outVec.x = 0;
+      outVec.y = 0;
+      knob.style.transform = 'translate(0px, 0px)';
+    };
+
+    const updateFromClient = (cx, cy) => {
+      const maxR = Math.max(32, zone.clientWidth * 0.34);
+      let dx = (cx - origin.x) / maxR;
+      let dy = (cy - origin.y) / maxR;
+      const len = Math.hypot(dx, dy);
+      if (len > 1) {
+        dx /= len;
+        dy /= len;
+      }
+      outVec.x = dx;
+      outVec.y = dy;
+      knob.style.transform = `translate(${(dx * maxR * 0.78).toFixed(1)}px, ${(dy * maxR * 0.78).toFixed(1)}px)`;
+    };
+
+    zone.addEventListener('pointerdown', (e) => {
+      if (activeId !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      activeId = e.pointerId;
+      const rect = zone.getBoundingClientRect();
+      origin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      try { zone.setPointerCapture(e.pointerId); } catch {}
+      this.audio.unlock();
+      updateFromClient(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== activeId || !origin) return;
+      e.preventDefault();
+      updateFromClient(e.clientX, e.clientY);
+    });
+
+    zone.addEventListener('pointerup', (e) => {
+      if (e.pointerId === activeId) reset();
+    });
+    zone.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === activeId) reset();
+    });
+  }
+
   _bindInput() {
     window.addEventListener('keydown', (e) => {
       this.keys.add(e.code);
@@ -86,61 +148,66 @@ export class GlimController {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
 
     const canvas = document.getElementById('gl-canvas');
+    let dragPointerId = null;
     canvas.addEventListener('pointerdown', (e) => {
+      if (dragPointerId !== null) return;
+      dragPointerId = e.pointerId;
       this.isDragging = true;
       this.lastPointer.x = e.clientX;
       this.lastPointer.y = e.clientY;
       this.audio.unlock();
     });
     window.addEventListener('pointermove', (e) => {
-      if (!this.isDragging) return;
+      if (!this.isDragging || e.pointerId !== dragPointerId) return;
       const dx = e.clientX - this.lastPointer.x;
       const dy = e.clientY - this.lastPointer.y;
       this.lastPointer.x = e.clientX;
       this.lastPointer.y = e.clientY;
       this.camYaw -= dx * 0.0055;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0045, 0.08, 1.12);
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0052, MIN_CAM_PITCH, MAX_CAM_PITCH);
     });
-    window.addEventListener('pointerup', () => { this.isDragging = false; });
+    window.addEventListener('pointerup', (e) => {
+      if (e.pointerId === dragPointerId) {
+        dragPointerId = null;
+        this.isDragging = false;
+      }
+    });
+    window.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === dragPointerId) {
+        dragPointerId = null;
+        this.isDragging = false;
+      }
+    });
     canvas.addEventListener('wheel', (e) => {
-      this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.004, 4.2, 13.0);
+      this.camDist = THREE.MathUtils.clamp(this.camDist + e.deltaY * 0.004, 4.0, 13.0);
     }, { passive: true });
 
-    // Mobile virtual joystick
-    const joyZone = document.getElementById('touch-joy-zone');
-    const joyKnob = document.getElementById('touch-joy-knob');
-    if (joyZone && joyKnob) {
-      let origin = null;
-      joyZone.addEventListener('touchstart', (e) => {
-        const t = e.touches[0];
-        origin = { x: t.clientX, y: t.clientY };
-        this.audio.unlock();
-      }, { passive: true });
-      joyZone.addEventListener('touchmove', (e) => {
-        if (!origin) return;
-        const t = e.touches[0];
-        const dx = THREE.MathUtils.clamp((t.clientX - origin.x) / 38, -1, 1);
-        const dy = THREE.MathUtils.clamp((t.clientY - origin.y) / 38, -1, 1);
-        this.touchMove.x = dx;
-        this.touchMove.y = dy;
-        joyKnob.style.transform = `translate(${dx * 28}px, ${dy * 28}px)`;
-      }, { passive: true });
-      joyZone.addEventListener('touchend', () => {
-        origin = null;
-        this.touchMove.x = 0;
-        this.touchMove.y = 0;
-        joyKnob.style.transform = 'translate(0,0)';
-      });
-    }
+    // Dual Virtual Joysticks (Left = Move, Right = Camera Look)
+    this._bindVirtualStick('touch-joy-zone', 'touch-joy-knob', this.touchMove);
+    this._bindVirtualStick('touch-look-zone', 'touch-look-knob', this.touchLook);
+
     const touchJump = document.getElementById('touch-jump');
     if (touchJump) {
-      touchJump.addEventListener('touchstart', () => {
+      touchJump.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
         if (this.onGround) {
           this.velocity.y = 8.4;
           this.onGround = false;
           this.audio.playSfx('jump', 0.48);
         }
-      }, { passive: true });
+      });
+    }
+
+    const touchSprint = document.getElementById('touch-sprint');
+    if (touchSprint) {
+      touchSprint.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.touchSprint = !this.touchSprint;
+        touchSprint.classList.toggle('active', this.touchSprint);
+      });
     }
   }
 
@@ -182,6 +249,12 @@ export class GlimController {
     this.currentQuat.slerp(this.targetQuat, Math.min(1, dt * 6.5));
     this.modelPivot.quaternion.copy(this.currentQuat);
 
+    // Apply Right Camera-Look Virtual Joystick (pushing UP looks UP toward dome/sky!)
+    if (!modalOpen && (Math.abs(this.touchLook.x) > 0.04 || Math.abs(this.touchLook.y) > 0.04)) {
+      this.camYaw -= this.touchLook.x * 2.4 * dt;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + this.touchLook.y * 1.85 * dt, MIN_CAM_PITCH, MAX_CAM_PITCH);
+    }
+
     // Subtle hover offset when gravity-flipped inside East Wing
     let gravYOffset = 0;
     if (this.gravityMode === 'wall') gravYOffset = 3.2;
@@ -197,7 +270,7 @@ export class GlimController {
     }
 
     const inputLen = Math.hypot(moveX, moveZ);
-    const sprinting = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const sprinting = this.touchSprint || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     const maxSpeed = sprinting ? 11.2 : 6.8;
 
     if (inputLen > 0.05) {
@@ -262,19 +335,25 @@ export class GlimController {
     this.pipAnchor.position.lerp(pipTarget, Math.min(1, dt * 4.5));
     this.pipAnchor.lookAt(this.root.position.x, this.root.position.y + 1.3, this.root.position.z);
 
-    // Smooth third-person spring camera
+    // Smooth third-person spring camera with full skyward look-up (never clips into floor!)
+    const lookUpFactor = Math.max(0, -this.camPitch);
+    const effDist = this.camDist * (1 - lookUpFactor * 0.26);
     const lookTarget = new THREE.Vector3(
       this.root.position.x,
-      this.root.position.y + 1.65,
+      this.root.position.y + 1.65 + lookUpFactor * 7.5,
       this.root.position.z
     );
     const camOffset = new THREE.Vector3(
-      Math.sin(this.camYaw) * Math.cos(this.camPitch) * this.camDist,
-      Math.sin(this.camPitch) * this.camDist + 0.85,
-      Math.cos(this.camYaw) * Math.cos(this.camPitch) * this.camDist
+      Math.sin(this.camYaw) * Math.cos(this.camPitch) * effDist,
+      Math.sin(this.camPitch) * effDist + 1.05,
+      Math.cos(this.camYaw) * Math.cos(this.camPitch) * effDist
     );
-    const desiredCamPos = lookTarget.clone().add(camOffset);
-    this.camera.position.lerp(desiredCamPos, Math.min(1, dt * 9.5));
+    const desiredCamPos = new THREE.Vector3(
+      this.root.position.x + camOffset.x,
+      Math.max(floorY + 0.65, this.root.position.y + 1.15 + camOffset.y),
+      this.root.position.z + camOffset.z
+    );
+    this.camera.position.lerp(desiredCamPos, Math.min(1, dt * 10.5));
     this.camera.lookAt(lookTarget);
   }
 }

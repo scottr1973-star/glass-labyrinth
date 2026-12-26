@@ -22,7 +22,6 @@ import { AudioManager } from './audio/AudioManager.js';
 import { createPbrMaterialLibrary } from './world/pbrMaterials.js';
 import { buildGlassLabyrinthWorld, WING_SPAWNS } from './levels/buildWorld.js';
 import { createWorldStreamer } from './world/WorldStreamer.js';
-import { installSpiralDimension } from './world/SpiralDimension.js';
 import { installGrandkidsUpgrade } from './gameplay/GrandkidsUpgrade.js';
 import { createMirrorController } from './gameplay/MirrorController.js';
 import { installInvertedKingdom } from './world/InvertedKingdom.js';
@@ -93,11 +92,11 @@ function updateHudCounters() {
 
   const obj = document.getElementById('hud-objective');
   if (state.finaleCompleted) {
-    obj.textContent = '✦ Grand Compass Star Restored — Explore freely & meet all 19 characters!';
+    obj.textContent = '✦ Grand Prism Restored — Explore freely!';
   } else if (state.keysUnlocked.size >= 3) {
-    obj.textContent = 'All 3 Solar Prism Keys found! Visit the Clockwork Observatory (SE) for the Finale!';
+    obj.textContent = 'All 3 Keys found! Visit the Observatory (SE)!';
   } else {
-    obj.textContent = `Restore the Shattered Grand Prism (${state.keysUnlocked.size}/3 Solar Prism Keys)`;
+    obj.textContent = `Restore the Grand Prism (${state.keysUnlocked.size}/3 Keys)`;
   }
 }
 
@@ -119,15 +118,26 @@ async function boot() {
   // Studio Engine (Moonskai v0.2) — Procedural PMREM IBL + Sun/Fill/Rim + Atmosphere Presets
   const studio = createStudioEngine(THREE, scene, renderer);
   studio.applyPreset(state.preset);
+  if (studio.lights?.sun) {
+    const sun = studio.lights.sun;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -52;
+    sun.shadow.camera.right = 52;
+    sun.shadow.camera.top = 52;
+    sun.shadow.camera.bottom = -52;
+    sun.shadow.camera.near = 2;
+    sun.shadow.camera.far = 140;
+    sun.shadow.bias = -0.0005;
+  }
 
   // Post-processing: Selective UnrealBloomPass for radiant crystals, stained glass, and sunbeams
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.42, // strength
-    0.65, // radius
-    0.78  // threshold
+    0.24, // strength
+    0.55, // radius
+    0.88  // threshold
   );
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
@@ -346,6 +356,7 @@ async function boot() {
     if (meshToHide) meshToHide.visible = true;
     audio.playSfx('key', 0.72);
     signals.emit('key:unlocked', { keyId, title });
+    world.updateGrandPrismKeys?.(state.keysUnlocked.size);
     updateHudCounters();
     saveProgress();
   }
@@ -458,9 +469,11 @@ async function boot() {
   function applyPreset(name) {
     state.preset = name;
     studio.applyPreset(name);
+    world.setSkyPreset?.(name);
     btnPreset.textContent = presetLabels[name] || name;
     saveProgress();
   }
+  world.updateGrandPrismKeys?.(state.keysUnlocked.size);
   applyPreset(state.preset);
   btnPreset.onclick = () => {
     const next = presets[(presets.indexOf(state.preset) + 1) % presets.length];
@@ -524,7 +537,7 @@ async function boot() {
 
   const touchInteract = document.getElementById('touch-interact');
   if (touchInteract) {
-    touchInteract.addEventListener('touchstart', () => handleInteract(currentNearest), { passive: true });
+    touchInteract.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); handleInteract(currentNearest); });
   }
 
   window.addEventListener('resize', () => {
@@ -551,16 +564,8 @@ async function boot() {
       if (b) b.textContent = label;
     }
   });
-  const spiralDim = installSpiralDimension({
-    scene,
-    camera,
-    world,
-    streamer: worldStreamer,
-    audio,
-    vfx,
-    showToast,
-    setPlayerPos: (v) => player.root.position.copy(v)
-  });
+  // Trippy swirling tie-dye SpiralDimension disabled for clean, headache-free stained-glass Grand Atrium
+  const spiralDim = { update() { return false; } };
 
     // GL-D09 Adventure Expansion: All 6 Grandkids R06+ Upgrade, Continuous Mirror Aim, Inverted Kingdom & Gravity-Flip Jump
   const grandkidsUpgrade = installGrandkidsUpgrade({
@@ -609,6 +614,14 @@ async function boot() {
           r.rotation.y += r.userData.rotSpeed[1] * dt;
           r.rotation.z += r.userData.rotSpeed[2] * dt;
         }
+      } else if (anim.type === 'grandPrism') {
+        const d = anim.obj.userData;
+        if (d?.prismCore) {
+          d.prismCore.rotation.y += 0.55 * dt;
+          d.prismCore.position.y = 2.75 + Math.sin(elapsed * 1.8) * 0.18;
+        }
+        if (d?.runeRingA) d.runeRingA.rotation.z += 0.7 * dt;
+        if (d?.runeRingB) d.runeRingB.rotation.z -= 0.52 * dt;
       } else if (anim.type === 'floatSpin' && anim.obj.visible) {
         anim.obj.rotation.y += anim.speed * dt;
         anim.obj.position.y = anim.baseY + Math.sin(elapsed * 2.1) * 0.18;
@@ -619,7 +632,9 @@ async function boot() {
     motes.rotation.y = elapsed * 0.015;
 
     const pPos = player.root.position;
-    wingBanner.textContent = world.getWingName(pPos.x, pPos.z);
+    const currentWingName = world.getWingName(pPos.x, pPos.z);
+    wingBanner.textContent = currentWingName;
+    audio.setRoom(currentWingName);
 
     // Collect Radiant Shards
     for (const s of world.shards) {

@@ -2,15 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <link rel="icon" href="./favicon.ico" />
-  <title>Glass Labyrinth — Moonskai Game Engine v0.2</title>
+  <title>Glass Labyrinth — Moonskai Game Engine v11.0</title>
   <link rel="stylesheet" href="/src/styles/hud.css" />
   <link rel="stylesheet" href="/src/styles/releasePolish.css" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <meta name="theme-color" content="#140f2d" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 </head>
 <body>
@@ -19,17 +18,17 @@
   <!-- Loading Overlay -->
   <div id="loading-screen" class="glass-overlay">
     <div class="loading-card">
-      <div class="badge">MOONSKAI GAME ENGINE v0.4 • D10.1</div>
+      <div class="badge">MOONSKAI GAME ENGINE v11.0 • GRAND PRISM EDITION</div>
       <h1>GLASS LABYRINTH</h1>
-      <p id="loading-status">Awakening the Grand Atrium &amp; loading 19 V5 characters…</p>
+      <p id="loading-status">Awakening the Grand Atrium &amp; loading the 25-character cast…</p>
       <div class="progress-track"><div id="loading-bar" class="progress-fill"></div></div>
-      <div class="loading-sub">PBR Architectural Textures • MCE V5 Rigged Cast • 3D Spatial Audio</div>
+      <div class="loading-sub">PBR Cathedral Architecture • 6 Grandkids + R08 Cast • 3D Spatial Audio</div>
     </div>
   </div>
 
-  <!-- Top HUD Bar -->
+  <!-- Top HUD Bar (Clean Player-First Layout, Zero Overlap) -->
   <header id="hud-top" class="hud-hidden">
-    <div class="hud-group">
+    <div class="hud-group hud-stats">
       <div class="stat-pill" title="Radiant Shards Collected">
         <img src="./assets/items/icons/gl_item_radiant_shard_crystal.png" alt="Shard" />
         <span id="hud-shards">0</span><small>/24</small>
@@ -46,21 +45,24 @@
 
     <div class="wing-banner">
       <div id="hud-wing-name">Grand Atrium Hub</div>
-      <div id="hud-objective">Explore the wings &amp; restore the 3 Solar Prism Keys</div>
+      <div id="hud-objective">Restore the Grand Prism (0/3 Keys)</div>
     </div>
 
-    <div class="hud-group">
+    <div class="hud-group hud-actions">
       <button class="icon-btn" id="btn-preset" title="Cycle Lighting Atmosphere (1/2/3)">☀ Sunlit</button>
-      <button class="icon-btn" id="btn-map" title="Wing Fast-Travel (M)">✦ Wings</button>
+      <button class="icon-btn" id="btn-map" title="Wings &amp; Grandkids Fast-Travel (M)">✦ Wings</button>
       <button class="icon-btn" id="btn-quests" title="Quest Journal (J)">✦ Quests</button>
-      <button class="icon-btn" id="btn-edit" title="Visual Level Editor (F3)">✎ Edit</button>
-      <button class="icon-btn" id="btn-studio" title="Moonskai Studio Inspector (F2)">⚙ Studio</button>
       <button class="icon-btn" id="btn-quality" title="Cycle Graphics Quality">⚡ High</button>
+      <button class="icon-btn" id="btn-hud-toggle" title="Toggle Photo Mode HUD (H)">HUD</button>
+      <button class="icon-btn" id="btn-full-quick" title="Toggle Fullscreen">⛶</button>
       <button class="icon-btn" id="btn-audio" title="Toggle Audio">🔊</button>
     </div>
   </header>
 
-  <!-- Quest Journal Panel (Moonskai v0.4 Quest Engine) -->
+  <!-- Photo Mode Restore Pill (shown only when HUD is hidden) -->
+  <button id="btn-hud-restore" class="icon-btn hud-hidden" title="Show HUD (H)">Show HUD (H)</button>
+
+  <!-- Quest Journal Panel -->
   <aside id="quest-panel" class="hud-hidden">
     <div class="quest-head"><strong>✦ Labyrinth Quests</strong><button id="quest-close" class="mini-close">✕</button></div>
     <ul id="quest-list"></ul>
@@ -92,19 +94,20 @@
     </div>
   </div>
 
-  <!-- Wing Fast-Travel & Cast Modal -->
+  <!-- Wing Fast-Travel, Grandkids Showcase & Tea Shop Modal -->
   <div id="wing-modal" class="glass-overlay hud-hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h2>✦ Glass Labyrinth Wings &amp; Tea Shop</h2>
+        <h2>✦ Glass Labyrinth Wings &amp; Friends</h2>
         <button id="wing-modal-close" class="mini-close">✕</button>
       </div>
+      <div id="grandkids-warp-slot"></div>
       <div class="wing-grid">
-        <button class="wing-btn" data-wing="atrium"><strong>Grand Atrium Hub</strong><span>Lyra, Orion, Aurelia, Barnaby, Octavius</span></button>
-        <button class="wing-btn" data-wing="prism"><strong>Prism Light-Beam Gallery</strong><span>Sunbeam Lens Puzzle • Balthazar, Vexel, Kiri</span></button>
-        <button class="wing-btn" data-wing="gravity"><strong>Escher Gravity-Walk Gallery</strong><span>Wall &amp; Ceiling Walk • Tumble, Nimbus, Lumina-Drift</span></button>
-        <button class="wing-btn" data-wing="chime"><strong>Acoustic Chime Hall</strong><span>C5-E5-G5-C6 Melody • Clink, Lumia</span></button>
-        <button class="wing-btn" data-wing="teahouse"><strong>Botanical Tea House</strong><span>Cosmetic Aura Shop • Sora, Oolong, Mochi</span></button>
+        <button class="wing-btn" data-wing="atrium"><strong>Grand Atrium Hub</strong><span>Grand Prism Monument • Kylie, Jaxsun, Lyra, Orion</span></button>
+        <button class="wing-btn" data-wing="prism"><strong>Prism Light-Beam Gallery</strong><span>Sunbeam Lens Puzzle • Grace Lynn, Balthazar, Vexel</span></button>
+        <button class="wing-btn" data-wing="gravity"><strong>Escher Gravity-Walk Gallery</strong><span>Wall &amp; Ceiling Walk • Skyler, Tumble, Nimbus</span></button>
+        <button class="wing-btn" data-wing="chime"><strong>Acoustic Chime Hall</strong><span>C5-E5-G5-C6 Melody • Hazel, Clink, Lumia</span></button>
+        <button class="wing-btn" data-wing="teahouse"><strong>Botanical Tea House</strong><span>Cosmetic Aura Shop • Everly, Sora, Oolong, Mochi</span></button>
         <button class="wing-btn" data-wing="observatory"><strong>Clockwork Observatory</strong><span>Grand Prism Finale • Chronos-Pip</span></button>
       </div>
       <div class="cosmetic-bar">
@@ -120,29 +123,49 @@
   <!-- Toast Notification -->
   <div id="toast" class="hud-hidden"></div>
 
-  <!-- Controls Hint -->
+  <!-- Desktop Controls Hint (Single Clean Row) -->
   <footer id="controls-bar" class="hud-hidden">
     <span><b>WASD</b> Move</span>
     <span><b>Shift</b> Sprint</span>
     <span><b>Space</b> Jump</span>
     <span><b>Drag</b> Camera</span>
-    <span><b>E</b> Interact / Talk</span>
+    <span><b>E</b> Talk / Use</span>
+    <span><b>G</b> Flip</span>
     <span><b>M</b> Wings</span>
-    <span><b>1-3</b> Lighting</span>
-    <span><b>J</b> Quests</span>
-    <span><b>F2</b> Studio</span>
-    <span><b>F3</b> Level Editor</span>
+    <span><b>1-3</b> Sky</span>
+    <span><b>H</b> Photo Mode</span>
   </footer>
 
-  <!-- Mobile Touch Controls -->
+  <!-- Mobile / Tablet Dual-Joystick Touch HUD -->
   <div id="touch-controls">
-    <div id="touch-joy-zone"><div id="touch-joy-knob"></div></div>
+    <!-- Left Virtual Joystick: Movement -->
+    <div id="touch-joy-zone" aria-label="Move Joystick">
+      <span class="joy-label">MOVE</span>
+      <div id="touch-joy-knob"></div>
+    </div>
+
+    <!-- Right Virtual Joystick: Camera Look -->
+    <div id="touch-look-zone" aria-label="Look Joystick">
+      <span class="joy-label">LOOK</span>
+      <div id="touch-look-knob"></div>
+    </div>
+
+    <!-- Tactile Action Cluster (Above Right Look Stick) -->
     <div class="touch-btns">
-      <button id="touch-interact">E</button>
-      <button id="touch-jump">↑</button>
+      <button id="touch-interact" aria-label="Interact">Talk</button>
+      <button id="touch-jump" aria-label="Jump">Jump</button>
+      <button id="touch-sprint" aria-label="Sprint">Run</button>
+      <button id="touch-flip" aria-label="Gravity Flip">Flip</button>
     </div>
   </div>
 
   <script type="module" src="/src/main.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>

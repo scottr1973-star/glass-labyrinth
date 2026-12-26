@@ -8,16 +8,110 @@ import { ITEM_ASSETS } from '../data/itemRegistry.js';
 import { createInstancedBatch } from '@engine/index.mjs';
 import {
   buildCathedralColumn,
+  buildGrandPrismMonument,
+  buildCrystalSpireIslet,
+  buildCrystalLanternPillar,
   buildStainedGlassArch,
   buildRotatingAstrolabe,
   buildEscherStaircase,
   buildCrystalCluster,
+  buildCrystalBonsaiTree,
   buildTeaHousePavilion,
   buildBotanicalFern
 } from '../world/architecture.js';
 
+function createSkyTexture(mode = 'sunlit') {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const g = c.getContext('2d');
+
+  const grad = g.createLinearGradient(0, 0, 0, 512);
+  if (mode === 'sunset') {
+    grad.addColorStop(0.0, '#1e2152');
+    grad.addColorStop(0.28, '#693c72');
+    grad.addColorStop(0.50, '#d96b68');
+    grad.addColorStop(0.62, '#ffb677');
+    grad.addColorStop(0.76, '#f6d1a4');
+    grad.addColorStop(1.0, '#6a4b68');
+  } else if (mode === 'moonlit') {
+    grad.addColorStop(0.0, '#040818');
+    grad.addColorStop(0.35, '#0b1838');
+    grad.addColorStop(0.58, '#162d59');
+    grad.addColorStop(0.75, '#1d3a6a');
+    grad.addColorStop(1.0, '#091228');
+  } else {
+    grad.addColorStop(0.0, '#134ea8');
+    grad.addColorStop(0.32, '#2d7cd6');
+    grad.addColorStop(0.52, '#5ca8eb');
+    grad.addColorStop(0.66, '#8ac6f5');
+    grad.addColorStop(0.80, '#a6d5f7');
+    grad.addColorStop(1.0, '#6aa9e0');
+  }
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 1024, 512);
+
+  if (mode === 'moonlit') {
+    // Crisp starfield + aurora ribbons
+    for (let i = 0; i < 420; i++) {
+      const sx = (Math.sin(i * 127.1) * 43758.5453) % 1;
+      const sy = (Math.sin(i * 311.7) * 43758.5453) % 1;
+      const x = Math.abs(sx) * 1024;
+      const y = Math.abs(sy) * 290;
+      const r = 0.6 + (i % 3) * 0.65;
+      g.fillStyle = i % 5 === 0 ? 'rgba(165, 240, 255, 0.92)' : 'rgba(255, 252, 235, 0.85)';
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+    const moon = g.createRadialGradient(760, 145, 6, 760, 145, 90);
+    moon.addColorStop(0, 'rgba(255, 254, 240, 1.0)');
+    moon.addColorStop(0.22, 'rgba(210, 235, 255, 0.65)');
+    moon.addColorStop(1, 'rgba(130, 180, 255, 0.0)');
+    g.fillStyle = moon;
+    g.fillRect(650, 40, 220, 220);
+  } else {
+    // Radiant solar halo
+    const sunX = mode === 'sunset' ? 740 : 720;
+    const sunY = mode === 'sunset' ? 235 : 155;
+    const sunGrad = g.createRadialGradient(sunX, sunY, 8, sunX, sunY, 150);
+    sunGrad.addColorStop(0, 'rgba(255, 253, 235, 1.0)');
+    sunGrad.addColorStop(0.18, mode === 'sunset' ? 'rgba(255, 210, 130, 0.85)' : 'rgba(255, 244, 200, 0.75)');
+    sunGrad.addColorStop(0.55, mode === 'sunset' ? 'rgba(255, 145, 95, 0.28)' : 'rgba(255, 240, 210, 0.22)');
+    sunGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+    g.fillStyle = sunGrad;
+    g.fillRect(sunX - 160, sunY - 160, 320, 320);
+
+    // Layered soft cumulus clouds along the upper horizon
+    for (let i = 0; i < 42; i++) {
+      const cx = (i / 42) * 1024 + ((i * 73) % 45) - 22;
+      const cy = 205 + ((i * 37) % 68);
+      const rx = 46 + (i % 5) * 20;
+      const ry = 16 + (i % 4) * 8;
+      const cg = g.createRadialGradient(cx, cy - ry * 0.25, rx * 0.1, cx, cy, rx);
+      if (mode === 'sunset') {
+        cg.addColorStop(0, 'rgba(255, 236, 214, 0.72)');
+        cg.addColorStop(0.55, 'rgba(255, 185, 160, 0.35)');
+        cg.addColorStop(1, 'rgba(255, 150, 140, 0.0)');
+      } else {
+        cg.addColorStop(0, 'rgba(255, 255, 255, 0.82)');
+        cg.addColorStop(0.55, 'rgba(232, 246, 255, 0.42)');
+        cg.addColorStop(1, 'rgba(220, 242, 255, 0.0)');
+      }
+      g.fillStyle = cg;
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export const WING_SPAWNS = {
-  atrium: { name: 'Grand Atrium Hub', pos: new THREE.Vector3(0, 0, 4.5), yaw: Math.PI },
+  atrium: { name: 'Grand Atrium Hub', pos: new THREE.Vector3(0, 0, 7.6), yaw: Math.PI },
   prism: { name: 'Prism Light-Beam Gallery', pos: new THREE.Vector3(0, 0, -28), yaw: Math.PI },
   gravity: { name: 'Escher Gravity-Walk Gallery', pos: new THREE.Vector3(31, 0, 0), yaw: -Math.PI / 2 },
   chime: { name: 'Acoustic Chime Hall', pos: new THREE.Vector3(-31, 0, 0), yaw: Math.PI / 2 },
@@ -122,16 +216,53 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   worldGroup.add(astrolabe);
   animatedObjects.push({ type: 'astrolabe', obj: astrolabe });
 
-  // Central Grand Prism Pedestal (displays collected Solar Prism Keys)
-  const centerPlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.7, 1.0, 8), mats.antiqueBrass);
-  centerPlinth.position.y = 0.5;
-  centerPlinth.castShadow = centerPlinth.receiveShadow = true;
-  worldGroup.add(centerPlinth);
+  // Radiant Procedural Sky Dome + Cloud Sea Horizon (adapts to Sunlit / Sunset / Moonlit)
+  const skyTextures = {
+    sunlit: createSkyTexture('sunlit'),
+    sunset: createSkyTexture('sunset'),
+    moonlit: createSkyTexture('moonlit')
+  };
+  const skyDomeMat = new THREE.MeshBasicMaterial({ map: skyTextures.sunlit, side: THREE.BackSide, depthWrite: false, fog: false });
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(195, 40, 24), skyDomeMat);
+  worldGroup.add(skyDome);
 
-  const hubCompassStar = cloneItem('compassStar', 0.9);
-  hubCompassStar.position.set(0, 2.7, 0);
-  worldGroup.add(hubCompassStar);
-  animatedObjects.push({ type: 'floatSpin', obj: hubCompassStar, baseY: 2.7, speed: 0.8 });
+  const cloudSeaMat = new THREE.MeshBasicMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false });
+  const cloudSea = new THREE.Mesh(new THREE.RingGeometry(24, 185, 48), cloudSeaMat);
+  cloudSea.rotation.x = -Math.PI / 2;
+  cloudSea.position.y = -12.5;
+  worldGroup.add(cloudSea);
+
+  // Radiant White-Marble & Brushed-Gold Grand Prism Monument
+  const grandPrism = buildGrandPrismMonument(mats);
+  worldGroup.add(grandPrism);
+  animatedObjects.push({ type: 'grandPrism', obj: grandPrism });
+
+  // Soft Volumetric Sunbeam God-Rays slanting from the overhead rose dome
+  const rayMat = new THREE.MeshBasicMaterial({
+    color: 0xfff5d6,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    const ray = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.9, 16.5, 14, 1, true), rayMat);
+    ray.position.set(Math.cos(a) * 9.5, 8.4, Math.sin(a) * 9.5);
+    ray.rotation.z = Math.cos(a) * 0.22;
+    ray.rotation.x = -Math.sin(a) * 0.22;
+    worldGroup.add(ray);
+  }
+
+  // 8 Ornate Crystal Lantern Pillars ringing the Grand Atrium perimeter
+  const lanternAccents = [0xffe48a, 0x6ef4ff, 0xc878ff, 0x56f0a5];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const lanternPillar = buildCrystalLanternPillar(mats, lanternAccents[i % lanternAccents.length]);
+    lanternPillar.position.set(Math.cos(a) * 13.4, 0, Math.sin(a) * 13.4);
+    worldGroup.add(lanternPillar);
+  }
 
   // 5 Ornamental Stained-Glass Portal Arches leading to the 5 wings
   const archSpecs = [
@@ -494,61 +625,40 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   });
 
   // =========================================================================
-  // 8. MOONSKAI v0.3 GPU-INSTANCED CRYSTAL FLORA (120 SPIRES IN 1 DRAW CALL!)
+  // 8. ARCHITECTURAL FLOATING CRYSTAL SPIRE ISLETS (REPLACES PRIMITIVE CONES)
   // =========================================================================
-  const instTransforms = [];
-  const palette = [0x6ef4ff, 0xc878ff, 0xffe48a, 0x56f0a5, 0x76a6ff];
-  for (let i = 0; i < 120; i++) {
-    const ring = i % 2 === 0 ? 19.6 + (i % 5) * 0.6 : 27.5 + (i % 7) * 2.2;
-    const angle = (i / 120) * Math.PI * 2 * 3.0;
-    const x = Math.cos(angle) * ring;
-    const z = Math.sin(angle) * ring;
-    // Keep main walkways clear
-    if (Math.abs(x) < 4.5 || Math.abs(z) < 4.5) continue;
-    instTransforms.push({
-      pos: [x, 0.35 + (i % 3) * 0.25, z],
-      rot: [(i % 3 - 1) * 0.16, angle, ((i + 1) % 3 - 1) * 0.14],
-      scale: [0.35 + (i % 4) * 0.18, 0.9 + (i % 5) * 0.45, 0.35 + (i % 4) * 0.18],
-      color: palette[i % palette.length]
-    });
-  }
-  const instCrystalGeo = new THREE.ConeGeometry(0.42, 2.2, 6);
-  const instCrystalMat = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, roughness: 0.14, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.05
+  const isletPalette = [0x6ef4ff, 0xc878ff, 0xffe48a, 0x56f0a5, 0x76a6ff];
+  const isletAngles = [0.35, 0.85, 1.25, 1.92, 2.38, 2.82, 3.48, 3.92, 4.35, 5.05, 5.52, 5.95];
+  isletAngles.forEach((a, idx) => {
+    const dist = idx % 2 === 0 ? 31.5 : 42.0;
+    const yOff = idx % 2 === 0 ? -1.8 : 2.8;
+    const sc = idx % 2 === 0 ? 1.05 : 1.35;
+    const islet = buildCrystalSpireIslet(mats, sc, isletPalette[idx % isletPalette.length]);
+    islet.position.set(Math.cos(a) * dist, yOff, Math.sin(a) * dist);
+    islet.rotation.y = a;
+    worldGroup.add(islet);
+    animatedObjects.push({ type: 'floatSpin', obj: islet, baseY: yOff, speed: 0.08 });
   });
-  const instancedCrystals = createInstancedBatch(THREE, instCrystalGeo, instCrystalMat, instTransforms);
-  worldGroup.add(instancedCrystals);
 
   // =========================================================================
-  // 9. 5 BESPOKE HERO ART-PROP SHOWCASE RELICS (TRANSPARENT RGBA STUDIO CUTOUTS)
+  // 9. 100% SOLID 3D HERO SCULPTURES ACROSS ALL WINGS (ZERO X-SHAPED CUTOUTS)
   // =========================================================================
-  const propLoader = new THREE.TextureLoader();
-  const heroPropPlacements = [
-    { file: './assets/props/png/gl_prop_geode_crystal_cluster.png', pos: [-40.5, 2.3, -7.8], size: 4.4 },
-    { file: './assets/props/png/gl_prop_mirror_portal_arch.png', pos: [41.0, 2.8, -8.5], size: 5.4 },
-    { file: './assets/props/png/gl_prop_crystal_bonsai_tree.png', pos: [-26.2, 1.9, 32.2], size: 3.6 },
-    { file: './assets/props/png/gl_prop_prism_tea_set.png', pos: [-34.0, 1.85, 34.4], size: 1.9 },
-    { file: './assets/props/png/gl_prop_celestial_orrery.png', pos: [33.0, 6.2, 26.2], size: 4.0 }
-  ];
-  for (const hp of heroPropPlacements) {
-    const tex = propLoader.load(hp.file);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.MeshStandardMaterial({
-      map: tex,
-      transparent: true,
-      alphaTest: 0.12,
-      roughness: 0.25,
-      metalness: 0.2,
-      side: THREE.DoubleSide
-    });
-    const cross = new THREE.Group();
-    const p1 = new THREE.Mesh(new THREE.PlaneGeometry(hp.size, hp.size), mat);
-    const p2 = new THREE.Mesh(new THREE.PlaneGeometry(hp.size, hp.size), mat);
-    p2.rotation.y = Math.PI / 2;
-    cross.add(p1, p2);
-    cross.position.set(hp.pos[0], hp.pos[1], hp.pos[2]);
-    worldGroup.add(cross);
-  }
+  const heroGeode = buildCrystalCluster(mats, 8, 1.45, false);
+  heroGeode.position.set(-40.5, 0, -7.8);
+  worldGroup.add(heroGeode);
+
+  const heroMirrorArch = buildStainedGlassArch(mats, 5.2, 6.2, 0xc878ff);
+  heroMirrorArch.position.set(41.0, 0, -8.5);
+  worldGroup.add(heroMirrorArch);
+
+  const heroBonsai = buildCrystalBonsaiTree(mats, 1.25);
+  heroBonsai.position.set(-26.2, 0, 32.2);
+  worldGroup.add(heroBonsai);
+
+  const heroOrrery = buildRotatingAstrolabe(mats, 2.1);
+  heroOrrery.position.set(33.0, 6.8, 26.2);
+  worldGroup.add(heroOrrery);
+  animatedObjects.push({ type: 'astrolabe', obj: heroOrrery });
 
   onProgress(0.45);
 
@@ -560,6 +670,35 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     interactables,
     walkSurfaces,
     puzzles: { prismPuzzle, gravityPuzzle, chimePuzzle },
+    setSkyPreset(name = 'sunlit') {
+      skyDomeMat.map = skyTextures[name] || skyTextures.sunlit;
+      skyDomeMat.needsUpdate = true;
+      if (name === 'moonlit') {
+        cloudSeaMat.color.setHex(0x162d59);
+        cloudSeaMat.opacity = 0.5;
+        rayMat.color.setHex(0x8fd6ff);
+        rayMat.opacity = 0.0;
+      } else if (name === 'sunset') {
+        cloudSeaMat.color.setHex(0xffc9a6);
+        cloudSeaMat.opacity = 0.45;
+        rayMat.color.setHex(0xffd099);
+        rayMat.opacity = 0.0;
+      } else {
+        cloudSeaMat.color.setHex(0xe6f4ff);
+        cloudSeaMat.opacity = 0.42;
+        rayMat.color.setHex(0xfff5d6);
+        rayMat.opacity = 0.0;
+      }
+    },
+    updateGrandPrismKeys(keyCount = 0) {
+      const socks = grandPrism.userData?.sockets || [];
+      socks.forEach((sock, i) => {
+        const lit = i < keyCount;
+        sock.material.color.setHex(lit ? 0xffe48a : 0x94d8ff);
+        sock.material.emissive.setHex(lit ? 0xffb830 : 0x38bdf8);
+        sock.material.emissiveIntensity = lit ? 1.85 : 0.7;
+      });
+    },
     getFloorHeight(x, z) {
       // Smooth ramp up to Observatory (SE wing)
       if (x > 13 && z > 13 && x < 28 && z < 28) {
