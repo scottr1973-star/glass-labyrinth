@@ -124,13 +124,16 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
   worldGroup.name = 'GlassLabyrinthWorld';
   scene.add(worldGroup);
 
-  // Preload all 8 real 3D item GLBs once, then clone cleanly
+  // Preload all 8 real 3D item GLBs in parallel with 6s timeout so boot never stalls
   const itemTemplates = {};
   const keys = Object.keys(ITEM_ASSETS);
-  for (let i = 0; i < keys.length; i++) {
-    const k = keys[i];
+  let loadedItems = 0;
+  await Promise.all(keys.map(async (k) => {
     try {
-      const gltf = await gltfLoader.loadAsync(ITEM_ASSETS[k].glb);
+      const gltf = await Promise.race([
+        gltfLoader.loadAsync(ITEM_ASSETS[k].glb),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('item timeout')), 6000))
+      ]);
       const tpl = gltf.scene;
       tpl.traverse((o) => {
         if (o.isMesh) {
@@ -145,14 +148,14 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
       itemTemplates[k] = tpl;
     } catch (err) {
       console.warn('Fallback mesh for item:', k, err);
-      const fallback = new THREE.Mesh(
+      itemTemplates[k] = new THREE.Mesh(
         new THREE.OctahedronGeometry(0.45, 0),
         new THREE.MeshStandardMaterial({ color: ITEM_ASSETS[k].emissive, emissive: ITEM_ASSETS[k].emissive, emissiveIntensity: 0.9 })
       );
-      itemTemplates[k] = fallback;
     }
-    onProgress(0.1 + (i / keys.length) * 0.2);
-  }
+    loadedItems++;
+    onProgress(0.1 + (loadedItems / keys.length) * 0.25);
+  }));
 
   function cloneItem(key, scaleMult = 1.0) {
     const obj = itemTemplates[key].clone(true);

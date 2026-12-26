@@ -66,16 +66,41 @@ export class GlimController {
   }
 
   async init() {
-    this.glimRecord = await this.charEngine.spawn(PLAYER_SPEC.id, PLAYER_SPEC.glb, {
-      position: [0, 0, 0],
-      scale: PLAYER_SPEC.scale
-    });
+    const withTimeout = (p, ms = 10000) =>
+      Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+    const trySpawn = async (spec, fallbackGlb) => {
+      try {
+        return await withTimeout(this.charEngine.spawn(spec.id, spec.glb, { position: [0, 0, 0], scale: spec.scale }), 10000);
+      } catch (e1) {
+        console.warn('Primary character load failed, trying fallback:', spec.glb, e1);
+        if (fallbackGlb) {
+          try {
+            return await withTimeout(this.charEngine.spawn(spec.id, fallbackGlb, { position: [0, 0, 0], scale: spec.scale }), 8000);
+          } catch (e2) {
+            console.warn('Fallback character load failed:', fallbackGlb, e2);
+          }
+        }
+        // Safe procedural crystal avatar fallback so boot NEVER freezes
+        const root = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55 * (spec.scale || 1), 1),
+          new THREE.MeshStandardMaterial({ color: 0x6ef4ff, emissive: 0x1ca8c8, emissiveIntensity: 0.7, roughness: 0.2 })
+        );
+        body.position.y = 0.85 * (spec.scale || 1);
+        root.add(body);
+        return { id: spec.id, root, actions: {}, play() {}, setTalkJaw() {} };
+      }
+    };
+
+    const [glimRec, pipRec] = await Promise.all([
+      trySpawn(PLAYER_SPEC, './assets/characters/GL_CREATURE_001_GLIM_V5_LOD0.glb'),
+      trySpawn(COMPANION_SPEC, './assets/characters/GL_CHAR_003_PIP_V5_LOD0.glb')
+    ]);
+    this.glimRecord = glimRec;
     this.modelPivot.add(this.glimRecord.root);
 
-    this.pipRecord = await this.charEngine.spawn(COMPANION_SPEC.id, COMPANION_SPEC.glb, {
-      position: [0, 0, 0],
-      scale: COMPANION_SPEC.scale
-    });
+    this.pipRecord = pipRec;
     this.pipAnchor.add(this.pipRecord.root);
     this.pipAnchor.position.copy(this.root.position).add(new THREE.Vector3(1.5, 2.2, 0.8));
   }

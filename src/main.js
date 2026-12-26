@@ -203,32 +203,46 @@ async function boot() {
     if (state.butterflies.has(b.id)) { b.collected = true; b.obj.visible = false; }
   });
 
+  let mirrorController = null;
+
   // Load Glim + Pip
   setLoadingProgress(0.52, 'Spawning Glim & Pip (MCE V5 LOD0)…');
   const player = new GlimController(scene, camera, charEngine, audio);
   await player.init();
   player.setAura(state.aura);
 
-  // Load all 17 Supporting NPCs in parallel batches for snappy startup
+  // Instant-Boot: Load Kylie & Jaxsun in parallel first (~2s), stream the remaining 21 NPCs in the background!
   const npcInstances = [];
-  for (let i = 0; i < NPC_CAST.length; i++) {
-    const spec = NPC_CAST[i];
-    setLoadingProgress(0.55 + (i / NPC_CAST.length) * 0.43, `Awakening ${spec.name} (${i + 1}/${NPC_CAST.length})…`);
+  const priorityIds = new Set(['kylie_kangaroo', 'jaxsun_rabbit']);
+  const prioritySpecs = NPC_CAST.filter((sp) => priorityIds.has(sp.id));
+  const grandkidRest = new Set(['grace_lynn_goose', 'hazel_hedgehog', 'skyler_swan', 'everly_emu']);
+  const backgroundSpecs = [
+    ...NPC_CAST.filter((sp) => grandkidRest.has(sp.id)),
+    ...NPC_CAST.filter((sp) => !priorityIds.has(sp.id) && !grandkidRest.has(sp.id))
+  ];
+
+  async function spawnOneNpc(spec) {
     try {
-      const rec = await charEngine.spawn(spec.id, spec.glb, {
-        position: spec.position,
-        scale: spec.scale
-      });
+      const rec = await Promise.race([
+        charEngine.spawn(spec.id, spec.glb, { position: spec.position, scale: spec.scale }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('npc timeout')), 12000))
+      ]);
       rec.root.rotation.y = spec.rotationY || 0;
       scene.add(rec.root);
-      npcInstances.push({ spec, rec, basePos: new THREE.Vector3(...spec.position) });
+      const entry = { spec, rec, basePos: new THREE.Vector3(...spec.position) };
+      npcInstances.push(entry);
+      ecs.instantiate('npc', { name: spec.name, position: spec.position, role: spec.role, wing: spec.wing });
+      return entry;
     } catch (err) {
       console.warn('Could not load NPC:', spec.name, err);
+      return null;
     }
   }
 
+  setLoadingProgress(0.75, 'Welcoming Kylie & Jaxsun to the Grand Atrium…');
+  await Promise.allSettled(prioritySpecs.map((sp) => spawnOneNpc(sp)));
+
   // Register NPCs & Shards into Moonskai ECS + bake initial Reflection Probe
-  npcInstances.forEach((n) => ecs.instantiate('npc', { name: n.spec.name, position: n.spec.position, role: n.spec.role, wing: n.spec.wing }));
   world.shards.forEach((s) => ecs.instantiate('shard', { name: s.id, id: s.id }));
   reflectionProbe.bake(renderer, scene, [player.root]);
 
@@ -372,7 +386,7 @@ async function boot() {
 
     const it = nearest.target;
     if (it.type === 'lens') {
-      if (typeof mirrorController !== 'undefined' && mirrorController.engage(it)) return;
+      if (mirrorController && mirrorController.engage(it)) return;
       const puz = world.puzzles.prismPuzzle;
       it.lensObj.rotation.y += Math.PI / 3;
       puz.aligned[it.index] = true;
@@ -571,7 +585,21 @@ async function boot() {
   const grandkidsUpgrade = installGrandkidsUpgrade({
     THREE, scene, friends: npcInstances, player, audio, state, openDialogue, closeDialogue, toggleWingModal
   });
-  const mirrorController = createMirrorController({
+
+  // Stream remaining 21 NPCs (including the other 4 Grandkids) smoothly in background batches of 2
+  (async () => {
+    for (let i = 0; i < backgroundSpecs.length; i += 2) {
+      const batch = backgroundSpecs.slice(i, i + 2);
+      const results = await Promise.allSettled(batch.map((sp) => spawnOneNpc(sp)));
+      for (const r of results) {
+        if (r.status === 'fulfilled' && r.value) {
+          grandkidsUpgrade.registerNpc?.(r.value);
+        }
+      }
+      await new Promise((res) => setTimeout(res, 120));
+    }
+  })();
+  mirrorController = createMirrorController({
     THREE, world, audio, vfx, quests, director, showToast, unlockPrismKey
   });
   const invertedKingdom = installInvertedKingdom({
@@ -709,4 +737,17 @@ async function boot() {
   animate();
 }
 
-boot();
+boot().catch((err) => {
+  console.error('Glass Labyrinth boot error:', err);
+  const st = document.getElementById('loading-status');
+  if (st) st.textContent = 'Boot notice: ' + (err?.message || err) + ' — tap anywhere to enter';
+  const ls = document.getElementById('loading-screen');
+  if (ls) {
+    ls.style.cursor = 'pointer';
+    ls.onclick = () => {
+      ls.classList.add('hud-hidden');
+      document.getElementById('hud-top')?.classList.remove('hud-hidden');
+      document.getElementById('controls-bar')?.classList.remove('hud-hidden');
+    };
+  }
+});

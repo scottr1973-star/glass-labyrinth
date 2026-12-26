@@ -65,16 +65,16 @@ export function installGrandkidsUpgrade({
   closeDialogue,
   toggleWingModal,
 }) {
-  if (!Array.isArray(friends) || friends.length === 0) {
-    return { update() {} };
-  }
-
   const enhanced = [];
   const grandkidEntries = [];
+  const registeredIds = new Set();
   const lookVec = new THREE.Vector3();
 
-  for (const npc of friends) {
-    const id = npc.spec?.id || '';
+  function registerNpc(npc) {
+    if (!npc || !npc.spec) return;
+    const id = npc.spec.id || '';
+    if (registeredIds.has(id)) return;
+    registeredIds.add(id);
     const isGrandkid = Object.prototype.hasOwnProperty.call(GRANDKID_COLORS, id);
     const color = GRANDKID_COLORS[id] || 0x8ef7ff;
 
@@ -143,12 +143,17 @@ export function installGrandkidsUpgrade({
       celebrateTimer: 0,
     };
     enhanced.push(entry);
-    if (isGrandkid) grandkidEntries.push(entry);
+    if (isGrandkid) {
+      grandkidEntries.push(entry);
+      rebuildGrandkidsStrip();
+    }
   }
 
-  // Build "Meet the Grandkids" quick-visit warp buttons inside #grandkids-warp-slot
-  const slot = document.getElementById('grandkids-warp-slot');
-  if (slot && !document.getElementById('gl-d09-grandkids-strip') && grandkidEntries.length > 0) {
+  function rebuildGrandkidsStrip() {
+    const slot = document.getElementById('grandkids-warp-slot');
+    if (!slot || grandkidEntries.length === 0) return;
+    slot.innerHTML = '';
+  if (true) {
     const wrap = document.createElement('div');
     wrap.id = 'gl-d09-grandkids-strip';
     wrap.style.cssText = [
@@ -193,6 +198,11 @@ export function installGrandkidsUpgrade({
     }
 
     slot.appendChild(wrap);
+  }
+  }
+
+  if (Array.isArray(friends)) {
+    for (const npc of friends) registerNpc(npc);
   }
 
   function update(dt, elapsed, cameraPos, playerPos) {
@@ -275,5 +285,5 @@ export function installGrandkidsUpgrade({
     }
   }
 
-  return { update };
+  return { update, registerNpc };
 }
