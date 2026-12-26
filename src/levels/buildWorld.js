@@ -132,7 +132,7 @@ export async function buildGlassLabyrinthWorld(scene, mats, gltfLoader, onProgre
     try {
       const gltf = await Promise.race([
         gltfLoader.loadAsync(ITEM_ASSETS[k].glb),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('item timeout')), 6000))
+        new Promise((_, rej) => setTimeout(() => rej(new Error('item timeout')), 2500))
       ]);
       const tpl = gltf.scene;
       tpl.traverse((o) => {

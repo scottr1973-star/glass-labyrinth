@@ -11,10 +11,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 import { createStudioEngine, createCharacterEngine, createSignalBus, createEcsWorld, createGoboSpotlight, createReflectionProbe, createStudioInspector, createLevelEditor, createCameraDirector, createVfxEngine, createQuestEngine, createQualityScaler } from '@engine/index.mjs';
 import { NPC_CAST } from './data/castRegistry.js';
@@ -111,7 +107,7 @@ async function boot() {
     document.getElementById('hud-top')?.classList.remove('hud-hidden');
     document.getElementById('controls-bar')?.classList.remove('hud-hidden');
   };
-  setTimeout(hideSplashNow, 5500);
+  // v11.4: Splash hides strictly after Frame 1 renders cleanly!
 
   const canvas = document.getElementById('gl-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -206,11 +202,17 @@ async function boot() {
 
   let mirrorController = null;
 
-  // Load Glim + Pip
-  setLoadingProgress(0.52, 'Spawning Glim & Pip (MCE V5 LOD0)…');
+  // v11.4 Instant-Render: Create player controller synchronously so 3D world renders IMMEDIATELY!
+  setLoadingProgress(0.65, 'Entering the Grand Atrium…');
   const player = new GlimController(scene, camera, charEngine, audio);
-  await player.init();
   player.setAura(state.aura);
+  // Temporary prism orb while Glim & Pip GLBs stream in asynchronously
+  const tempGlimOrb = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.42, 1),
+    new THREE.MeshStandardMaterial({ color: 0x56f0ff, emissive: 0x22aacc, emissiveIntensity: 0.7, roughness: 0.2 })
+  );
+  tempGlimOrb.position.y = 0.9;
+  player.modelPivot.add(tempGlimOrb);
 
   // Instant-Boot: Load Kylie & Jaxsun in parallel first (~2s), stream the remaining 21 NPCs in the background!
   const npcInstances = [];
@@ -240,22 +242,25 @@ async function boot() {
     }
   }
 
-  setLoadingProgress(0.75, 'Welcoming Kylie & Jaxsun to the Grand Atrium…');
-  await Promise.allSettled(prioritySpecs.map((sp) => spawnOneNpc(sp)));
+  setLoadingProgress(0.88, 'Lighting the stained-glass cathedral…');
+  // v11.4: Do NOT block Frame 1 on network GLBs — stream Glim, Pip, Kylie & Jaxsun right after first render!
 
   // Register NPCs & Shards into Moonskai ECS + bake initial Reflection Probe
   world.shards.forEach((s) => ecs.instantiate('shard', { name: s.id, id: s.id }));
   // Direct render mode: skip HalfFloat CubeCamera bake for 100% mobile/desktop WebGL stability
 
   // Moonskai Engine v0.3 — Live F2 Studio Inspector (Babylon/Unity style)
-  const inspector = createStudioInspector({
-    renderer,
-    scene,
-    bloomPass,
-    goboLight: atriumGobo.light,
-    reflectionProbe,
-    ecs
-  });
+  let inspector = { toggle() {}, tick() {} };
+  try {
+    inspector = createStudioInspector({
+      renderer,
+      scene,
+      bloomPass,
+      goboLight: atriumGobo?.light,
+      reflectionProbe,
+      ecs
+    });
+  } catch (e) { console.warn('StudioInspector warn:', e); }
   const btnStudio = document.getElementById('btn-studio');
   if (btnStudio) btnStudio.onclick = () => inspector.toggle();
   // Moonskai Engine v0.4 — 5-Quest Adventure Graph
@@ -284,13 +289,16 @@ async function boot() {
   });
 
   // Moonskai Engine v0.4 — Visual Level Editor (F3 TransformControls)
-  const levelEditor = createLevelEditor(THREE, TransformControls, {
-    camera,
-    renderer,
-    scene,
-    editableRoots: [world.worldGroup, ...npcInstances.map((n) => n.rec.root)],
-    onToggle: (on) => showToast(on ? '✎ Visual Level Editor Active — Click any prop/NPC (G/R/S)' : 'Returned to Play Mode')
-  });
+  let levelEditor = { toggle() {}, isDragging: false, isActive: false };
+  try {
+    levelEditor = createLevelEditor(THREE, TransformControls, {
+      camera,
+      renderer,
+      scene,
+      editableRoots: [world.worldGroup],
+      onToggle: (on) => showToast(on ? '✎ Visual Level Editor Active — Click any prop/NPC (G/R/S)' : 'Returned to Play Mode')
+    });
+  } catch (e) { console.warn('LevelEditor warn:', e); }
 
   const btnEdit = document.getElementById('btn-edit');
   if (btnEdit) btnEdit.onclick = () => levelEditor.toggle();
@@ -591,13 +599,19 @@ async function boot() {
   const spawnedLazyIds = new Set();
   let lazyBusy = false;
 
+  // v11.4 Progressive Non-Blocking Cast Streaming (runs AFTER 3D world is live at 60fps!)
   setTimeout(async () => {
-    for (const sp of otherGrandkids) {
+    try {
+      await player.init();
+      player.setAura(state.aura);
+      tempGlimOrb.visible = false;
+    } catch (e) { console.warn('Glim/Pip stream warn:', e); }
+    for (const sp of [...prioritySpecs, ...otherGrandkids]) {
       const entry = await spawnOneNpc(sp);
       if (entry) grandkidsUpgrade?.registerNpc?.(entry);
-      await new Promise((res) => setTimeout(res, 500));
+      await new Promise((res) => setTimeout(res, 450));
     }
-  }, 2500);
+  }, 400);
 
   function pumpProximityNpcs(pPos) {
     if (lazyBusy || lazyWingSpecs.length === 0) return;
@@ -617,9 +631,11 @@ async function boot() {
       }
     }
   }
-  mirrorController = createMirrorController({
-    THREE, world, audio, vfx, quests, director, showToast, unlockPrismKey
-  });
+  try {
+    mirrorController = createMirrorController({
+      THREE, world, audio, vfx, quests, director, showToast, unlockPrismKey
+    });
+  } catch (e) { console.warn('MirrorController warn:', e); }
   let invertedKingdom = { update() {} };
   try { invertedKingdom = installInvertedKingdom({
     THREE, scene, world, streamer: worldStreamer, player, audio, vfx, showToast, toggleWingModal, closeDialogue
@@ -754,7 +770,7 @@ async function boot() {
     atriumGobo.target.position.z = Math.cos(elapsed * 0.25) * 3.2;
     try { inspector.tick(); } catch {}
     // Direct hardware-safe WebGL render (100% immune to HalfFloat EffectComposer black screens)
-    renderer.render(scene, camera);
+    try { renderer.render(scene, camera); } catch (e) { console.error('Render error:', e); }
 
     if (!animate._revealed) {
       animate._revealed = true;
