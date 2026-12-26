@@ -154,7 +154,7 @@ export function installSpiralDimension({
   showToast,
   setPlayerPos,
 }) {
-  const base = `${import.meta.env.BASE_URL}assets/spiral/`;
+  const base = `${(import.meta.env && import.meta.env.BASE_URL) ? import.meta.env.BASE_URL : './'}assets/spiral/`;
   const loader = new THREE.TextureLoader();
 
   const loadTex = (name, repeat = 1) => {

@@ -120,6 +120,18 @@ async function boot() {
   const studio = createStudioEngine(THREE, scene, renderer);
   studio.applyPreset(state.preset);
 
+  // Post-processing: Selective UnrealBloomPass for radiant crystals, stained glass, and sunbeams
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(window.innerWidth, window.innerHeight),
+    0.42, // strength
+    0.65, // radius
+    0.78  // threshold
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+
   // Moonskai Engine v0.4 — Quality Scaler, Camera Director, GPU VFX, Quests
   const quality = createQualityScaler(renderer, bloomPass);
   const director = createCameraDirector(THREE, camera);
@@ -145,18 +157,6 @@ async function boot() {
 
   // Moonskai Engine v0.3 — On-Demand Local Reflection Probe (CubeCamera)
   const reflectionProbe = createReflectionProbe(THREE, { resolution: 256, position: [0, 3.8, 0] });
-
-  // Post-processing: Selective UnrealBloomPass for radiant crystals, stained glass, and sunbeams
-  const composer = new EffectComposer(renderer);
-  composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.42, // strength
-    0.65, // radius
-    0.78  // threshold
-  );
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
 
   // Atmospheric floating prism dust motes
   const moteGeo = new THREE.BufferGeometry();
@@ -564,7 +564,7 @@ async function boot() {
 
     // GL-D09 Adventure Expansion: All 6 Grandkids R06+ Upgrade, Continuous Mirror Aim, Inverted Kingdom & Gravity-Flip Jump
   const grandkidsUpgrade = installGrandkidsUpgrade({
-    THREE, scene, friends, player, audio, state, openDialogue, closeDialogue, toggleWingModal
+    THREE, scene, friends: npcInstances, player, audio, state, openDialogue, closeDialogue, toggleWingModal
   });
   const mirrorController = createMirrorController({
     THREE, world, audio, vfx, quests, director, showToast, unlockPrismKey
