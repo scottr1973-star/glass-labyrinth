@@ -21,7 +21,7 @@ export function installReleasePolish({
   if (renderer && typeof renderer.setPixelRatio === 'function') {
     const isTouch = window.matchMedia?.('(pointer: coarse)')?.matches;
     const maxDpr = isTouch ? 1.5 : 1.75;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
+    // Pixel ratio configured once in main.js
   }
 
   // 2. Heroic 3rd-Person Camera Framing

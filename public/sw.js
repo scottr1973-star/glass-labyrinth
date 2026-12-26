@@ -3,7 +3,7 @@
  * - Network-first for HTML/JS/CSS so GitHub Pages updates appear immediately
  * - Cache-first for static 3D models, textures, icons, and audio
  */
-const CACHE_NAME = 'glass-labyrinth-pwa-v11-1';
+const CACHE_NAME = 'glass-labyrinth-pwa-v11-2';
 const CORE_ASSETS = [
   './',
   './index.html',

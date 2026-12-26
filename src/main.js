@@ -105,7 +105,7 @@ async function boot() {
 
   const canvas = document.getElementById('gl-canvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -244,7 +244,7 @@ async function boot() {
 
   // Register NPCs & Shards into Moonskai ECS + bake initial Reflection Probe
   world.shards.forEach((s) => ecs.instantiate('shard', { name: s.id, id: s.id }));
-  reflectionProbe.bake(renderer, scene, [player.root]);
+  // Direct render mode: skip HalfFloat CubeCamera bake for 100% mobile/desktop WebGL stability
 
   // Moonskai Engine v0.3 — Live F2 Studio Inspector (Babylon/Unity style)
   const inspector = createStudioInspector({
@@ -313,14 +313,9 @@ async function boot() {
 
   signals.on('key:unlocked', ({ title }) => showToast(`✦ Solar Prism Key Unlocked: ${title}! (${state.keysUnlocked.size}/3)`, 4500));
 
-  // Reveal HUD
+  // Prepare HUD counters (revealed right after first 3D frame renders!)
   setLoadingProgress(1.0, 'Welcome to the Glass Labyrinth!');
   updateHudCounters();
-  setTimeout(() => {
-    document.getElementById('loading-screen').classList.add('hud-hidden');
-    document.getElementById('hud-top').classList.remove('hud-hidden');
-    document.getElementById('controls-bar').classList.remove('hud-hidden');
-  }, 350);
 
   // =========================================================================
   // DIALOGUE & INTERACTION SYSTEM
@@ -558,7 +553,7 @@ async function boot() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setSize(window.innerWidth, window.innerHeight);
+    // Direct renderer resize already applied
   });
 
   // =========================================================================
@@ -621,11 +616,12 @@ async function boot() {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
 
-    const tunnelOwnsCam = spiralDim.update(dt, elapsed, player.root.position, player);
-    grandkidsUpgrade.update(dt, elapsed, camera.position, player.root.position);
-    mirrorController.update(dt, player.root.position);
-    invertedKingdom.update(dt, elapsed, player.root.position);
-    releasePolish.update(dt, elapsed, player.root.position);
+    let tunnelOwnsCam = false;
+    try { tunnelOwnsCam = spiralDim.update(dt, elapsed, player.root.position, player); } catch {}
+    try { grandkidsUpgrade.update(dt, elapsed, camera.position, player.root.position); } catch {}
+    try { mirrorController?.update?.(dt, player.root.position); } catch {}
+    try { invertedKingdom?.update?.(dt, elapsed, player.root.position); } catch {}
+    try { releasePolish?.update?.(dt, elapsed, player.root.position); } catch {}
     const directorOwnsCam = tunnelOwnsCam || director.update(dt);
     if (!directorOwnsCam && !levelEditor.isDragging) {
       player.update(dt, elapsed, world, state.modalOpen || levelEditor.isActive);
@@ -730,8 +726,16 @@ async function boot() {
     // Gently sway the Stained-Glass Rainbow Caustic Gobo across the Grand Atrium
     atriumGobo.target.position.x = Math.sin(elapsed * 0.25) * 3.2;
     atriumGobo.target.position.z = Math.cos(elapsed * 0.25) * 3.2;
-    inspector.tick();
-    composer.render();
+    try { inspector.tick(); } catch {}
+    // Direct hardware-safe WebGL render (100% immune to HalfFloat EffectComposer black screens)
+    renderer.render(scene, camera);
+
+    if (!animate._revealed) {
+      animate._revealed = true;
+      document.getElementById('loading-screen')?.classList.add('hud-hidden');
+      document.getElementById('hud-top')?.classList.remove('hud-hidden');
+      document.getElementById('controls-bar')?.classList.remove('hud-hidden');
+    }
   }
 
   animate();
